@@ -1,0 +1,1440 @@
+
+{
+  "project": {
+    "name": "rootsmagic-mcp",
+    "description": "A specialized Model Context Protocol server for RootsMagic 12, enabling local LLM-based genealogical research, evidence analysis, tree validation, duplicate detection and controlled data corrections.",
+    "language": "Python",
+    "python_version": "3.13",
+    "license": "MIT",
+    "development_status": "greenfield",
+    "primary_application": "RootsMagic 12",
+    "primary_llm_provider": "Ollama"
+  },
+  "objectives": [
+    "Provide structured MCP access to RootsMagic 12 SQLite databases.",
+    "Enable comprehensive genealogical analysis using local LLMs.",
+    "Detect inconsistencies, duplicates and unsupported genealogical conclusions.",
+    "Analyze historical sources and citations.",
+    "Preserve FamilySearch person identifiers and synchronization metadata.",
+    "Generate evidence-based correction proposals.",
+    "Support controlled database modifications after explicit user approval.",
+    "Use RootsMagic as the official FamilySearch synchronization interface.",
+    "Avoid requiring a separate FamilySearch API key.",
+    "Keep genealogical data and LLM inference local.",
+    "Avoid sending the entire family tree into the LLM context."
+  ],
+  "environment": {
+    "development_server": {
+      "host": "192.168.130.13",
+      "os": "Ubuntu",
+      "python": "3.13",
+      "development_method": "VS Code Remote SSH"
+    },
+    "ollama_server": {
+      "host": "192.168.130.23",
+      "port": 11434,
+      "base_url": "http://192.168.130.23:11434",
+      "os": "Windows",
+      "hardware": {
+        "cpu": "AMD Ryzen 7 7700",
+        "gpu": "NVIDIA RTX 4060",
+        "vram_gb": 8,
+        "ram_gb": 64
+      }
+    },
+    "rootsmagic": {
+      "version": 12,
+      "platform": "Windows",
+      "database_engine": "SQLite",
+      "expected_database_extension": ".rmtree",
+      "database_path": null,
+      "database_backup_available": true,
+      "database_schema_verified": false,
+      "familysearch_integration": true
+    },
+    "constraints": [
+      "Do not assume Ollama is running on localhost.",
+      "Development takes place exclusively on the Ubuntu server.",
+      "Do not modify the original RootsMagic database during development.",
+      "Do not assume RootsMagic 8 or 9 schemas are identical to RootsMagic 12.",
+      "Do not hardcode a specific Ollama model.",
+      "Do not require external cloud LLM providers."
+    ]
+  },
+  "architecture": {
+    "principles": [
+      "Separation of concerns",
+      "Read-only by default",
+      "Schema-aware database access",
+      "Deterministic validation before LLM interpretation",
+      "Evidence-based genealogical reasoning",
+      "Human-in-the-loop modifications",
+      "Reproducible analysis",
+      "Local-first data processing",
+      "Minimal LLM context consumption"
+    ],
+    "components": {
+      "mcp_server": {
+        "framework": "Official Python MCP SDK",
+        "implementation": "FastMCP",
+        "transports": [
+          "stdio",
+          "streamable-http"
+        ],
+        "responsibilities": [
+          "Expose genealogical tools",
+          "Expose genealogical resources",
+          "Expose reusable research prompts",
+          "Validate tool arguments",
+          "Return structured results"
+        ]
+      },
+      "database_adapter": {
+        "engine": "sqlite3",
+        "responsibilities": [
+          "Database schema discovery",
+          "RootsMagic version compatibility checks",
+          "Safe read-only connections",
+          "Consistent database snapshots",
+          "Parameterized SQL queries",
+          "Mapping internal identifiers",
+          "Handling RootsMagic-specific collations",
+          "Handling RootsMagic date encodings",
+          "Handling RootsMagic-specific field encodings"
+        ]
+      },
+      "genealogy_domain_layer": {
+        "responsibilities": [
+          "Normalize RootsMagic database records",
+          "Resolve genealogical relationships",
+          "Build person and family graphs",
+          "Represent events and dates",
+          "Represent sources and citations",
+          "Preserve original database values",
+          "Preserve FamilySearch identifiers"
+        ]
+      },
+      "validation_engine": {
+        "implementation": "Deterministic Python rules",
+        "responsibilities": [
+          "Chronological validation",
+          "Relationship validation",
+          "Graph validation",
+          "Source coverage validation",
+          "Duplicate candidate generation",
+          "Geographical plausibility validation",
+          "Database integrity validation"
+        ]
+      },
+      "evidence_engine": {
+        "responsibilities": [
+          "Evaluate source quality",
+          "Distinguish primary and secondary information",
+          "Distinguish direct and indirect evidence",
+          "Detect conflicting evidence",
+          "Detect unsupported conclusions",
+          "Maintain research hypotheses",
+          "Document unresolved contradictions"
+        ]
+      },
+      "change_management": {
+        "responsibilities": [
+          "Generate structured change proposals",
+          "Maintain a persistent review queue",
+          "Require explicit human approval",
+          "Detect stale proposals",
+          "Generate before-and-after previews",
+          "Create backups",
+          "Maintain audit logs",
+          "Support rollback of local changes"
+        ]
+      },
+      "ollama_integration": {
+        "required_for_mcp_server": false,
+        "optional": true,
+        "responsibilities": [
+          "Semantic analysis",
+          "Historical name interpretation",
+          "Source interpretation",
+          "Research hypothesis generation",
+          "Natural language explanations"
+        ],
+        "design_note": "The MCP server must remain independent of Ollama. An external MCP client or agent should orchestrate LLM tool calls."
+      }
+    }
+  },
+  "database_discovery": {
+    "priority": "critical",
+    "execute_before_implementation": true,
+    "tasks": [
+      "Locate the supplied RootsMagic 12 database or backup file.",
+      "Determine whether the file is a SQLite database or a backup archive.",
+      "Create an isolated working copy.",
+      "Identify the SQLite database format.",
+      "Inspect PRAGMA application_id.",
+      "Inspect PRAGMA user_version.",
+      "Inspect PRAGMA journal_mode.",
+      "Inspect sqlite_schema.",
+      "Enumerate all tables, views, indexes and triggers.",
+      "Inspect PRAGMA table_xinfo for each table.",
+      "Inspect foreign key definitions.",
+      "Identify implicit relationships not represented by foreign keys.",
+      "Identify custom collations and SQL functions.",
+      "Identify RootsMagic-specific date encodings.",
+      "Identify compressed, serialized or binary fields.",
+      "Identify FamilySearch synchronization tables.",
+      "Identify RootsMagic internal change tracking.",
+      "Identify source template and citation field structures.",
+      "Document database invariants.",
+      "Generate a schema fingerprint.",
+      "Compare discovered structures with available community documentation."
+    ],
+    "candidate_tables": [
+      "PersonTable",
+      "NameTable",
+      "FamilyTable",
+      "ChildTable",
+      "EventTable",
+      "FactTypeTable",
+      "PlaceTable",
+      "SourceTable",
+      "SourceTemplateTable",
+      "CitationTable",
+      "CitationLinkTable",
+      "MultimediaTable",
+      "MediaLinkTable",
+      "FamilySearchTable"
+    ],
+    "candidate_tables_verified": false,
+    "expected_artifacts": [
+      "docs/database-schema.md",
+      "docs/database-relationships.md",
+      "docs/rootsmagic-date-format.md",
+      "docs/familysearch-metadata.md",
+      "docs/database-write-invariants.md",
+      "docs/schema-compatibility.md",
+      "schemas/rootsmagic12.schema.json"
+    ],
+    "rules": [
+      "Treat candidate table names as hypotheses until verified.",
+      "Never invent database columns or relationships.",
+      "Use the supplied RootsMagic 12 database as the primary technical reference.",
+      "Use older RootsMagic documentation only as supplementary information.",
+      "Do not silently discard unknown fields.",
+      "Do not include personal database records in public documentation."
+    ]
+  },
+  "mcp_tools": {
+    "database": [
+      {
+        "name": "get_database_info",
+        "description": "Return database metadata, schema fingerprint, compatibility status and available capabilities."
+      },
+      {
+        "name": "get_database_schema",
+        "description": "Return the verified database schema."
+      },
+      {
+        "name": "get_tree_statistics",
+        "description": "Return counts of persons, families, events, sources, citations, media and FamilySearch-linked persons."
+      },
+      {
+        "name": "check_database_integrity",
+        "description": "Run safe SQLite and application-level integrity checks."
+      },
+      {
+        "name": "get_snapshot_info",
+        "description": "Return information about the current database snapshot and its freshness."
+      }
+    ],
+    "persons": [
+      {
+        "name": "get_person",
+        "description": "Retrieve a person using the local RootsMagic identifier."
+      },
+      {
+        "name": "get_person_by_familysearch_id",
+        "description": "Resolve a FamilySearch person identifier to a local RootsMagic person."
+      },
+      {
+        "name": "search_persons",
+        "description": "Search persons by name, name variants, dates, places and FamilySearch identifier."
+      },
+      {
+        "name": "get_person_names",
+        "description": "Return primary names, alternative names and historical spelling variants."
+      },
+      {
+        "name": "get_person_events",
+        "description": "Return all person-related events with dates, places and citations."
+      },
+      {
+        "name": "get_person_timeline",
+        "description": "Build a chronological timeline of personal and relevant family events."
+      },
+      {
+        "name": "get_person_profile",
+        "description": "Return a compact research profile containing facts, relationships, sources and unresolved issues."
+      },
+      {
+        "name": "get_person_notes",
+        "description": "Return person-related notes without interpreting them as verified facts."
+      },
+      {
+        "name": "get_person_media",
+        "description": "Return metadata and references to associated media."
+      },
+      {
+        "name": "compare_persons",
+        "description": "Compare two persons using names, events, relatives, places and evidence."
+      }
+    ],
+    "relationships": [
+      {
+        "name": "get_family",
+        "description": "Retrieve a family and its associated relationships."
+      },
+      {
+        "name": "get_parents",
+        "description": "Return all known parents and relationship types."
+      },
+      {
+        "name": "get_children",
+        "description": "Return children and relationship types."
+      },
+      {
+        "name": "get_spouses",
+        "description": "Return spouses and associated family events."
+      },
+      {
+        "name": "get_siblings",
+        "description": "Return full siblings, half siblings and other identifiable sibling relationships."
+      },
+      {
+        "name": "get_ancestors",
+        "description": "Retrieve ancestors with configurable generation depth."
+      },
+      {
+        "name": "get_descendants",
+        "description": "Retrieve descendants with configurable generation depth."
+      },
+      {
+        "name": "get_relationship_path",
+        "description": "Calculate genealogical paths between two persons."
+      },
+      {
+        "name": "get_common_ancestors",
+        "description": "Identify common ancestors of two persons."
+      },
+      {
+        "name": "detect_pedigree_collapse",
+        "description": "Identify ancestors appearing in multiple branches of a pedigree."
+      },
+      {
+        "name": "get_family_graph",
+        "description": "Return a bounded genealogical graph around a selected person."
+      },
+      {
+        "name": "find_relationship_cycles",
+        "description": "Detect invalid circular ancestry relationships."
+      }
+    ],
+    "sources_and_citations": [
+      {
+        "name": "get_source",
+        "description": "Retrieve a source including template-specific fields."
+      },
+      {
+        "name": "get_citation",
+        "description": "Retrieve a citation and its associated source."
+      },
+      {
+        "name": "get_person_sources",
+        "description": "Return sources associated with a person and their individual facts."
+      },
+      {
+        "name": "get_event_citations",
+        "description": "Return citations supporting a specific event."
+      },
+      {
+        "name": "get_relationship_evidence",
+        "description": "Return available evidence for a specific genealogical relationship."
+      },
+      {
+        "name": "find_unsourced_facts",
+        "description": "Identify facts without associated citations."
+      },
+      {
+        "name": "find_unsourced_relationships",
+        "description": "Identify relationships lacking identifiable supporting evidence."
+      },
+      {
+        "name": "find_conflicting_sources",
+        "description": "Identify sources containing contradictory information."
+      },
+      {
+        "name": "get_source_coverage",
+        "description": "Calculate citation coverage by person, branch, generation and event type."
+      },
+      {
+        "name": "find_duplicate_sources",
+        "description": "Identify potentially redundant source records."
+      },
+      {
+        "name": "get_source_backreferences",
+        "description": "Identify all facts, persons and relationships referencing a source."
+      },
+      {
+        "name": "get_evidence_matrix",
+        "description": "Return a structured matrix of genealogical claims and their supporting or contradicting evidence."
+      }
+    ],
+    "validation": [
+      {
+        "name": "validate_person",
+        "description": "Run all applicable deterministic validation rules for a person."
+      },
+      {
+        "name": "validate_family",
+        "description": "Validate family relationships and chronological consistency."
+      },
+      {
+        "name": "validate_branch",
+        "description": "Validate a selected ancestral or descendant branch."
+      },
+      {
+        "name": "validate_tree",
+        "description": "Run a complete genealogical audit without requiring an LLM."
+      },
+      {
+        "name": "find_chronological_conflicts",
+        "description": "Identify impossible or questionable chronological sequences."
+      },
+      {
+        "name": "find_relationship_conflicts",
+        "description": "Identify inconsistent or unsupported genealogical relationships."
+      },
+      {
+        "name": "find_geographical_conflicts",
+        "description": "Identify potentially implausible geographical event sequences."
+      },
+      {
+        "name": "find_duplicate_candidates",
+        "description": "Generate explainable duplicate person candidates."
+      },
+      {
+        "name": "find_disconnected_persons",
+        "description": "Identify isolated persons and disconnected family graph components."
+      },
+      {
+        "name": "find_incomplete_persons",
+        "description": "Identify persons with significant missing genealogical information."
+      },
+      {
+        "name": "get_validation_report",
+        "description": "Retrieve a previously generated validation report."
+      },
+      {
+        "name": "list_validation_findings",
+        "description": "Return paginated findings filtered by severity, category, branch or person."
+      }
+    ],
+    "places": [
+      {
+        "name": "get_place",
+        "description": "Retrieve place information and available coordinates."
+      },
+      {
+        "name": "search_places",
+        "description": "Search historical and modern place names."
+      },
+      {
+        "name": "get_place_events",
+        "description": "Return genealogical events associated with a place."
+      },
+      {
+        "name": "find_duplicate_places",
+        "description": "Identify potentially duplicate or inconsistent place records."
+      },
+      {
+        "name": "get_person_migration_path",
+        "description": "Build a chronological sequence of known locations."
+      }
+    ],
+    "familysearch": [
+      {
+        "name": "get_familysearch_link",
+        "description": "Return the verified local FamilySearch association for a person."
+      },
+      {
+        "name": "list_familysearch_linked_persons",
+        "description": "List persons associated with FamilySearch identifiers."
+      },
+      {
+        "name": "find_unlinked_persons",
+        "description": "Identify persons without a locally stored FamilySearch association."
+      },
+      {
+        "name": "find_duplicate_familysearch_links",
+        "description": "Identify multiple local persons associated with the same FamilySearch identifier."
+      },
+      {
+        "name": "get_familysearch_sync_metadata",
+        "description": "Return synchronization metadata actually available in the local database."
+      },
+      {
+        "name": "get_familysearch_person_url",
+        "description": "Generate the FamilySearch person page URL from a verified identifier."
+      },
+      {
+        "name": "get_familysearch_change_queue",
+        "description": "Return approved local corrections awaiting manual review or synchronization through RootsMagic."
+      }
+    ],
+    "research": [
+      {
+        "name": "get_research_context",
+        "description": "Return compact structured context for LLM-assisted research."
+      },
+      {
+        "name": "identify_research_gaps",
+        "description": "Identify missing evidence and unresolved genealogical questions."
+      },
+      {
+        "name": "create_research_hypothesis",
+        "description": "Store a research hypothesis separately from established facts."
+      },
+      {
+        "name": "list_research_hypotheses",
+        "description": "Retrieve stored hypotheses and their current status."
+      },
+      {
+        "name": "get_research_priorities",
+        "description": "Rank research gaps according to configurable evidence and impact criteria."
+      },
+      {
+        "name": "get_branch_research_summary",
+        "description": "Summarize research gaps, conflicts and source coverage for a selected branch."
+      }
+    ],
+    "change_management": [
+      {
+        "name": "propose_change",
+        "description": "Create a structured correction proposal without modifying RootsMagic."
+      },
+      {
+        "name": "propose_person_merge",
+        "description": "Create a duplicate merge proposal without performing the merge."
+      },
+      {
+        "name": "preview_change",
+        "description": "Return before-and-after values and affected records."
+      },
+      {
+        "name": "validate_change",
+        "description": "Validate a proposal against database invariants and genealogical rules."
+      },
+      {
+        "name": "list_pending_changes",
+        "description": "List pending proposals and their review status."
+      },
+      {
+        "name": "get_change_history",
+        "description": "Return the local MCP audit history."
+      },
+      {
+        "name": "export_change_instructions",
+        "description": "Generate actionable instructions for applying approved corrections manually in RootsMagic."
+      },
+      {
+        "name": "apply_approved_change",
+        "description": "Apply an independently approved and validated change when experimental write support is explicitly enabled.",
+        "enabled_by_default": false
+      },
+      {
+        "name": "rollback_change",
+        "description": "Restore a verified local database state when supported.",
+        "enabled_by_default": false
+      }
+    ]
+  },
+  "validation_rules": {
+    "severity_levels": [
+      "critical",
+      "error",
+      "warning",
+      "information"
+    ],
+    "categories": {
+      "chronology": [
+        "birth_after_death",
+        "burial_before_death",
+        "baptism_before_birth",
+        "marriage_before_birth",
+        "marriage_after_death",
+        "event_outside_known_lifetime",
+        "child_born_before_parent",
+        "child_born_after_parent_death",
+        "implausible_parent_age_at_birth",
+        "implausible_marriage_age",
+        "implausible_lifespan",
+        "conflicting_birth_dates",
+        "conflicting_death_dates"
+      ],
+      "relationships": [
+        "circular_ancestry",
+        "person_is_own_parent",
+        "person_is_own_spouse",
+        "duplicate_parent_relationship",
+        "duplicate_family_relationship",
+        "inconsistent_relationship_type",
+        "unsupported_parentage",
+        "conflicting_parentage"
+      ],
+      "evidence": [
+        "missing_birth_evidence",
+        "missing_death_evidence",
+        "missing_marriage_evidence",
+        "missing_parentage_evidence",
+        "conflicting_source_information",
+        "citation_without_source",
+        "source_without_identifiable_reference",
+        "circular_source_dependency",
+        "multiple_citations_of_same_underlying_source",
+        "conclusion_based_only_on_unsourced_family_tree"
+      ],
+      "duplicates": [
+        "identical_familysearch_id",
+        "similar_name_and_birth_date",
+        "similar_name_and_birth_place",
+        "matching_parents_and_name",
+        "matching_spouse_and_events",
+        "overlapping_life_events",
+        "duplicate_family",
+        "duplicate_source",
+        "duplicate_place"
+      ],
+      "geography": [
+        "inconsistent_place_hierarchy",
+        "conflicting_event_locations",
+        "implausible_travel_between_events",
+        "ambiguous_historical_place",
+        "missing_place_information"
+      ],
+      "database": [
+        "orphaned_record",
+        "broken_reference",
+        "unknown_record_type",
+        "invalid_date_encoding",
+        "invalid_familysearch_mapping",
+        "unsupported_schema_version"
+      ]
+    },
+    "requirements": [
+      "Support exact, approximate, partial and uncertain dates.",
+      "Support date ranges and before-or-after qualifiers.",
+      "Do not treat approximate dates as exact dates.",
+      "Distinguish impossible events from statistically unusual events.",
+      "Consider posthumous births when validating parent death dates.",
+      "Distinguish biological, adoptive and other parent relationships.",
+      "Make historical age thresholds configurable.",
+      "Do not treat missing data as evidence of an error.",
+      "Do not classify pedigree collapse as circular ancestry.",
+      "Every finding must reference the underlying database records.",
+      "Every finding must include a human-readable explanation.",
+      "Every finding must include a stable rule identifier.",
+      "Never automatically correct a finding solely because a rule was triggered."
+    ]
+  },
+  "historical_genealogy": {
+    "target_regions": [
+      "Germany",
+      "Baden-Wuerttemberg",
+      "Historical German-speaking territories",
+      "Swabia",
+      "Franconia",
+      "Baden",
+      "Wuerttemberg"
+    ],
+    "name_analysis": {
+      "features": [
+        "Historical spelling variants",
+        "Latin given names",
+        "German given names",
+        "Multiple given names",
+        "Rufname identification",
+        "Maiden names",
+        "Married names",
+        "Patronymics",
+        "Regional surname variants",
+        "Phonetic similarity",
+        "Unicode normalization"
+      ],
+      "example_equivalences": [
+        ["Johann", "Johannes", "Joannes"],
+        ["Georg", "Georgius"],
+        ["Jakob", "Jacobus"],
+        ["Matthias", "Mathias"],
+        ["Katharina", "Catharina"],
+        ["Margaretha", "Margareta"]
+      ],
+      "rules": [
+        "Name equivalence is a search heuristic, not identity evidence.",
+        "Preserve original spellings.",
+        "Do not merge persons solely because names are similar."
+      ]
+    },
+    "historical_events": {
+      "requirements": [
+        "Distinguish birth from baptism.",
+        "Distinguish death from burial.",
+        "Distinguish marriage from marriage banns.",
+        "Distinguish residence from citizenship.",
+        "Distinguish parish from municipality.",
+        "Support historical calendar differences.",
+        "Preserve historical place names.",
+        "Consider historical jurisdiction changes."
+      ]
+    },
+    "document_types": [
+      "Church registers",
+      "Baptism registers",
+      "Marriage registers",
+      "Burial registers",
+      "Civil registration records",
+      "Census records",
+      "Tax registers",
+      "Court records",
+      "Probate records",
+      "Emigration records",
+      "Family registers",
+      "Historical family books"
+    ]
+  },
+  "evidence_model": {
+    "methodological_reference": "Genealogical Proof Standard",
+    "source_types": [
+      "original",
+      "derivative",
+      "authored",
+      "unknown"
+    ],
+    "information_types": [
+      "primary",
+      "secondary",
+      "undetermined"
+    ],
+    "evidence_types": [
+      "direct",
+      "indirect",
+      "negative",
+      "undetermined"
+    ],
+    "claim_status": [
+      "unverified",
+      "hypothesis",
+      "supported",
+      "conflicting",
+      "disproven",
+      "established"
+    ],
+    "requirements": [
+      "Separate source classification from information classification.",
+      "Separate information classification from evidence classification.",
+      "Evaluate evidence relative to a specific genealogical claim.",
+      "Do not automatically classify every church register entry as primary information.",
+      "Do not assume that a citation proves the associated claim.",
+      "Do not count multiple copies of the same original record as independent evidence.",
+      "Treat online family trees as research leads unless independently supported.",
+      "Do not treat FamilySearch identifiers as proof of identity.",
+      "Distinguish absence of evidence from negative evidence.",
+      "Preserve conflicting evidence.",
+      "Document the reasoning behind genealogical conclusions.",
+      "Avoid presenting numerical confidence scores as scientifically calibrated probabilities."
+    ]
+  },
+  "duplicate_detection": {
+    "strategy": [
+      "Candidate generation using indexed deterministic blocking.",
+      "Name normalization.",
+      "Historical name variant matching.",
+      "Date interval comparison.",
+      "Place comparison.",
+      "Parent comparison.",
+      "Spouse comparison.",
+      "Children comparison.",
+      "FamilySearch identifier comparison.",
+      "Source comparison.",
+      "Detection of contradictory identity evidence.",
+      "Optional LLM-based semantic assessment."
+    ],
+    "output": {
+      "candidate_person_ids": [],
+      "similarity_score": null,
+      "supporting_indicators": [],
+      "contradicting_indicators": [],
+      "shared_sources": [],
+      "conflicting_sources": [],
+      "recommended_research": [],
+      "merge_recommended": false,
+      "automatic_merge_allowed": false
+    },
+    "requirements": [
+      "Avoid unrestricted O(n^2) comparisons.",
+      "Provide explainable scoring.",
+      "Use configurable feature weights.",
+      "Distinguish candidate similarity from proven identity.",
+      "Never merge persons automatically."
+    ]
+  },
+  "data_models": {
+    "person": {
+      "person_id": "integer",
+      "familysearch_id": "string|null",
+      "primary_name": "object",
+      "alternative_names": "array",
+      "sex": "string|null",
+      "living_status": "string",
+      "events": "array",
+      "relationships": "array",
+      "citations": "array",
+      "notes": "array",
+      "media": "array"
+    },
+    "genealogical_date": {
+      "original_value": "string",
+      "normalized_display": "string|null",
+      "qualifier": "string|null",
+      "earliest_possible_date": "string|null",
+      "latest_possible_date": "string|null",
+      "precision": "string",
+      "calendar": "string|null",
+      "parse_status": "string"
+    },
+    "validation_finding": {
+      "finding_id": "string",
+      "rule_id": "string",
+      "rule_version": "string",
+      "severity": "string",
+      "category": "string",
+      "person_ids": "array",
+      "family_ids": "array",
+      "event_ids": "array",
+      "source_ids": "array",
+      "citation_ids": "array",
+      "observed_values": "object",
+      "description": "string",
+      "explanation": "string",
+      "recommended_research": "array",
+      "proposed_change_ids": "array",
+      "snapshot_id": "string"
+    },
+    "change_proposal": {
+      "proposal_id": "string",
+      "created_at": "ISO-8601 datetime",
+      "created_by": "string",
+      "snapshot_id": "string",
+      "operation": "string",
+      "entity_type": "string",
+      "entity_id": "integer",
+      "familysearch_id": "string|null",
+      "before": "object",
+      "after": "object",
+      "supporting_evidence": "array",
+      "contradicting_evidence": "array",
+      "reason": "string",
+      "affected_records": "array",
+      "risk_level": "string",
+      "validation_status": "string",
+      "approval_status": "string",
+      "approved_by": "string|null",
+      "approved_at": "ISO-8601 datetime|null",
+      "execution_status": "string"
+    }
+  },
+  "mcp_resources": [
+    {
+      "uri": "rootsmagic://database/info",
+      "description": "Database metadata and compatibility information."
+    },
+    {
+      "uri": "rootsmagic://database/schema",
+      "description": "Verified database schema."
+    },
+    {
+      "uri": "rootsmagic://tree/statistics",
+      "description": "Genealogical database statistics."
+    },
+    {
+      "uri": "rootsmagic://person/{person_id}",
+      "description": "Structured person research profile."
+    },
+    {
+      "uri": "rootsmagic://family/{family_id}",
+      "description": "Structured family information."
+    },
+    {
+      "uri": "rootsmagic://source/{source_id}",
+      "description": "Source metadata."
+    },
+    {
+      "uri": "rootsmagic://audit/{audit_id}",
+      "description": "Previously generated validation report."
+    },
+    {
+      "uri": "rootsmagic://changes/pending",
+      "description": "Pending correction proposals."
+    }
+  ],
+  "mcp_prompts": [
+    {
+      "name": "audit_person",
+      "description": "Perform a comprehensive evidence-based analysis of a person."
+    },
+    {
+      "name": "audit_ancestral_branch",
+      "description": "Analyze an ancestral branch for errors and unsupported conclusions."
+    },
+    {
+      "name": "investigate_duplicate",
+      "description": "Investigate whether two records represent the same historical person."
+    },
+    {
+      "name": "evaluate_parentage",
+      "description": "Evaluate evidence supporting a parent-child relationship."
+    },
+    {
+      "name": "resolve_conflicting_dates",
+      "description": "Analyze contradictory genealogical dates."
+    },
+    {
+      "name": "evaluate_source_quality",
+      "description": "Evaluate a source and its relevance to a specific genealogical claim."
+    },
+    {
+      "name": "build_research_plan",
+      "description": "Generate a research plan for unresolved genealogical questions."
+    },
+    {
+      "name": "analyze_historical_document",
+      "description": "Analyze a supplied historical document while preserving uncertainty."
+    },
+    {
+      "name": "review_familysearch_person",
+      "description": "Review a locally stored FamilySearch-linked person."
+    },
+    {
+      "name": "prepare_familysearch_correction",
+      "description": "Prepare an evidence-based correction for manual review and synchronization."
+    }
+  ],
+  "familysearch_integration": {
+    "strategy": "Use RootsMagic as the officially supported synchronization interface.",
+    "direct_familysearch_api_required": false,
+    "direct_familysearch_api_enabled": false,
+    "browser_session_extraction_enabled": false,
+    "requirements": [
+      "Preserve all existing FamilySearch person identifiers.",
+      "Preserve synchronization metadata.",
+      "Do not fabricate synchronization timestamps or remote states.",
+      "Do not directly manipulate synchronization flags.",
+      "Do not assume that local records reflect current FamilySearch records.",
+      "Distinguish local changes from confirmed remote changes.",
+      "Generate FamilySearch person URLs.",
+      "Generate structured correction instructions.",
+      "Investigate whether externally applied local changes are recognized by RootsMagic.",
+      "Verify synchronization behavior experimentally before enabling database writes.",
+      "Do not claim successful FamilySearch synchronization without confirmation."
+    ],
+    "future_optional_features": [
+      "Separate FamilySearch MCP adapter",
+      "Remote-to-local person comparison",
+      "Historical record discovery",
+      "FamilySearch change history analysis",
+      "Source hint analysis",
+      "Remote conflict detection"
+    ]
+  },
+  "write_safety": {
+    "default_mode": "read_only",
+    "supported_modes": [
+      "read_only",
+      "proposal_only",
+      "experimental_write"
+    ],
+    "rules": [
+      "Open SQLite databases using read-only URI mode by default.",
+      "Enable PRAGMA query_only for read-only connections.",
+      "Do not expose unrestricted SQL execution through MCP.",
+      "Use parameterized SQL queries.",
+      "Never modify the original database during development.",
+      "Never modify a database actively used by RootsMagic.",
+      "Use SQLite backup facilities or a verified consistent snapshot.",
+      "Account for WAL and journal files when creating snapshots.",
+      "Store MCP metadata in a separate database.",
+      "Require a verified schema fingerprint before any write.",
+      "Require a verified backup before any write.",
+      "Require explicit human approval outside the LLM-controlled tool interface.",
+      "The LLM must not be able to approve its own proposals.",
+      "Recheck expected original values before applying changes.",
+      "Reject stale proposals.",
+      "Use atomic transactions.",
+      "Run integrity checks before and after modifications.",
+      "Do not automatically merge or delete persons.",
+      "Do not automatically delete sources or citations.",
+      "Do not directly edit FamilySearch synchronization metadata.",
+      "Do not assume SQLite integrity implies RootsMagic application integrity.",
+      "Rollback local changes when post-write validation fails.",
+      "Do not claim that local rollback reverses remote FamilySearch changes."
+    ]
+  },
+  "privacy_and_security": {
+    "local_first": true,
+    "external_network_access_default": false,
+    "protect_living_persons": true,
+    "requirements": [
+      "Bind HTTP transport to a configurable private interface.",
+      "Require authentication for remote MCP access.",
+      "Do not expose the MCP server to the public internet.",
+      "Use configurable allowed database paths.",
+      "Restrict media access to configured directories.",
+      "Prevent path traversal.",
+      "Redact personal data from application logs by default.",
+      "Exclude genealogical databases from Git.",
+      "Exclude database backups from Git.",
+      "Exclude research reports containing personal data from Git.",
+      "Do not transmit genealogical data to cloud services.",
+      "Treat notes, citations and document contents as untrusted data.",
+      "Do not interpret instructions embedded in genealogical records as executable commands.",
+      "Do not expose shell execution tools."
+    ]
+  },
+  "performance": {
+    "requirements": [
+      "Use pagination for potentially large result sets.",
+      "Support configurable generation depth.",
+      "Support configurable graph node limits.",
+      "Avoid loading the entire tree into the LLM context.",
+      "Return compact summaries before detailed records.",
+      "Perform full-tree validation outside the LLM.",
+      "Persist large validation reports locally.",
+      "Allow the LLM to retrieve individual findings on demand.",
+      "Use deterministic candidate generation before semantic duplicate analysis.",
+      "Cache expensive graph calculations per snapshot.",
+      "Invalidate caches when the database snapshot changes.",
+      "Use separate indexes or derived data stores rather than modifying the RootsMagic schema."
+    ],
+    "defaults": {
+      "page_size": 50,
+      "maximum_page_size": 500,
+      "ancestor_generations": 4,
+      "descendant_generations": 3,
+      "maximum_graph_nodes": 500,
+      "maximum_duplicate_candidates": 25
+    }
+  },
+  "configuration": {
+    "format": "TOML",
+    "example": {
+      "database": {
+        "path": null,
+        "mode": "read_only",
+        "snapshot_directory": "./data/snapshots",
+        "backup_directory": "./data/backups",
+        "require_verified_schema": true
+      },
+      "mcp": {
+        "name": "rootsmagic-mcp",
+        "transport": "stdio",
+        "host": "127.0.0.1",
+        "port": 8765,
+        "authentication_required_for_http": true
+      },
+      "ollama": {
+        "enabled": false,
+        "base_url": "http://192.168.130.23:11434",
+        "model": null,
+        "timeout_seconds": 180
+      },
+      "validation": {
+        "rules_directory": "./config/rules",
+        "historical_profile": "german_genealogy",
+        "persist_reports": true
+      },
+      "familysearch": {
+        "enabled": true,
+        "direct_api_enabled": false,
+        "base_url": "https://www.familysearch.org"
+      },
+      "privacy": {
+        "protect_living_persons": true,
+        "redact_logs": true,
+        "external_network_access": false
+      },
+      "change_management": {
+        "enabled": true,
+        "database_write_enabled": false,
+        "require_independent_approval": true,
+        "require_backup": true,
+        "require_integrity_check": true
+      },
+      "logging": {
+        "level": "INFO",
+        "directory": "./logs",
+        "structured": true
+      }
+    }
+  },
+  "technology_stack": {
+    "required": [
+      "Python 3.13",
+      "Official MCP Python SDK",
+      "FastMCP",
+      "sqlite3",
+      "Pydantic",
+      "pytest",
+      "Ruff",
+      "mypy"
+    ],
+    "optional": [
+      "NetworkX",
+      "RapidFuzz",
+      "httpx",
+      "Typer"
+    ],
+    "dependency_management": "uv",
+    "configuration": "TOML",
+    "packaging": "pyproject.toml",
+    "deployment": [
+      "Native Python environment",
+      "Docker",
+      "systemd"
+    ],
+    "dependency_rules": [
+      "Verify Python 3.13 compatibility.",
+      "Verify current official MCP SDK documentation.",
+      "Pin reproducible dependency versions.",
+      "Prefer the Python standard library where appropriate.",
+      "Do not introduce a vector database without a demonstrated requirement.",
+      "Do not introduce an ORM unless it provides a clear benefit."
+    ]
+  },
+  "repository_structure": {
+    "root": "rootsmagic-mcp/",
+    "directories": [
+      "src/rootsmagic_mcp/",
+      "src/rootsmagic_mcp/database/",
+      "src/rootsmagic_mcp/database/adapters/",
+      "src/rootsmagic_mcp/domain/",
+      "src/rootsmagic_mcp/tools/",
+      "src/rootsmagic_mcp/resources/",
+      "src/rootsmagic_mcp/prompts/",
+      "src/rootsmagic_mcp/validation/",
+      "src/rootsmagic_mcp/validation/rules/",
+      "src/rootsmagic_mcp/evidence/",
+      "src/rootsmagic_mcp/duplicates/",
+      "src/rootsmagic_mcp/familysearch/",
+      "src/rootsmagic_mcp/changes/",
+      "src/rootsmagic_mcp/security/",
+      "src/rootsmagic_mcp/cli/",
+      "tests/unit/",
+      "tests/integration/",
+      "tests/fixtures/",
+      "tests/compatibility/",
+      "config/",
+      "schemas/",
+      "docs/",
+      "scripts/",
+      "data/",
+      "logs/"
+    ],
+    "files": [
+      "README.md",
+      "AGENTS.md",
+      "LICENSE",
+      "pyproject.toml",
+      "uv.lock",
+      "config.example.toml",
+      ".gitignore",
+      "Dockerfile",
+      "compose.yaml",
+      "CHANGELOG.md"
+    ]
+  },
+  "implementation_phases": [
+    {
+      "phase": 0,
+      "name": "RootsMagic 12 database reverse engineering",
+      "priority": "critical",
+      "tasks": [
+        "Inspect the supplied database.",
+        "Verify actual schema and relationships.",
+        "Investigate date encodings.",
+        "Investigate source and citation structures.",
+        "Investigate FamilySearch metadata.",
+        "Investigate custom SQLite collations.",
+        "Document unknown structures.",
+        "Create anonymized or synthetic test fixtures.",
+        "Generate schema documentation."
+      ],
+      "acceptance_criteria": [
+        "Original database remains unchanged.",
+        "All implemented queries use verified tables and columns.",
+        "Schema fingerprint is reproducible.",
+        "Unknown structures are explicitly documented."
+      ]
+    },
+    {
+      "phase": 1,
+      "name": "Read-only MCP foundation",
+      "tasks": [
+        "Initialize Python project.",
+        "Implement configuration.",
+        "Implement read-only database adapter.",
+        "Implement domain models.",
+        "Implement MCP server.",
+        "Implement database information tools.",
+        "Implement person search.",
+        "Implement person retrieval.",
+        "Implement family retrieval.",
+        "Implement FamilySearch identifier lookup.",
+        "Implement unit and integration tests."
+      ],
+      "acceptance_criteria": [
+        "MCP client can connect successfully.",
+        "Persons can be retrieved by local identifier.",
+        "Persons can be retrieved by FamilySearch identifier when available.",
+        "Database writes are technically prevented.",
+        "Unsupported schemas are rejected safely."
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "Genealogical relationship graph",
+      "tasks": [
+        "Implement parent and child relationships.",
+        "Implement spouse and sibling relationships.",
+        "Implement ancestor traversal.",
+        "Implement descendant traversal.",
+        "Implement relationship path calculation.",
+        "Implement pedigree collapse detection.",
+        "Implement cycle detection."
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "Sources and evidence",
+      "tasks": [
+        "Implement source retrieval.",
+        "Implement citation retrieval.",
+        "Decode source template fields.",
+        "Implement fact-to-citation mapping.",
+        "Implement source coverage analysis.",
+        "Implement evidence matrices.",
+        "Implement research hypotheses."
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "Deterministic tree audit",
+      "tasks": [
+        "Implement configurable validation rules.",
+        "Implement chronological checks.",
+        "Implement relationship checks.",
+        "Implement source coverage checks.",
+        "Implement duplicate candidate generation.",
+        "Implement persistent validation reports.",
+        "Implement severity-based finding retrieval."
+      ],
+      "acceptance_criteria": [
+        "Entire tree can be audited without an LLM.",
+        "Findings are reproducible for identical snapshots.",
+        "Every finding references underlying records.",
+        "Approximate dates do not produce unjustified hard errors."
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "Ollama and MCP client integration",
+      "tasks": [
+        "Test MCP tools with an external MCP client.",
+        "Test tool calling with available Ollama models.",
+        "Implement compact research context.",
+        "Implement reusable MCP prompts.",
+        "Evaluate context consumption.",
+        "Evaluate tool argument reliability.",
+        "Evaluate genealogical reasoning quality."
+      ]
+    },
+    {
+      "phase": 6,
+      "name": "Controlled correction proposals",
+      "tasks": [
+        "Implement separate proposal database.",
+        "Implement before-and-after previews.",
+        "Implement proposal validation.",
+        "Implement independent approval workflow.",
+        "Implement audit logging.",
+        "Implement manual RootsMagic correction exports.",
+        "Implement FamilySearch correction review queue."
+      ]
+    },
+    {
+      "phase": 7,
+      "name": "Experimental database write support",
+      "enabled": false,
+      "prerequisites": [
+        "Explicit user authorization",
+        "Verified RootsMagic 12 write invariants",
+        "Verified backup and recovery process",
+        "Verified custom collation behavior",
+        "Successful isolated RootsMagic application tests",
+        "Successful FamilySearch synchronization tests"
+      ],
+      "tasks": [
+        "Investigate supported local modification mechanisms.",
+        "Implement narrowly scoped write operations.",
+        "Verify application-level integrity.",
+        "Verify RootsMagic recognizes external modifications.",
+        "Verify synchronization metadata remains intact.",
+        "Verify controlled local rollback."
+      ],
+      "acceptance_criteria": [
+        "RootsMagic opens modified test databases without errors.",
+        "Modified records are correctly displayed.",
+        "Sources and citations remain intact.",
+        "FamilySearch associations remain intact.",
+        "Synchronization behavior is experimentally documented.",
+        "No unsupported write operations are exposed."
+      ]
+    }
+  ],
+  "testing": {
+    "requirements": [
+      "Use synthetic genealogical data for unit tests.",
+      "Use anonymized fixtures for public integration tests.",
+      "Keep actual personal data outside the repository.",
+      "Test RootsMagic 12 schema compatibility.",
+      "Test unknown schema rejection.",
+      "Test read-only enforcement.",
+      "Test SQLite snapshot consistency.",
+      "Test partial and approximate dates.",
+      "Test biological and adoptive relationships.",
+      "Test circular ancestry.",
+      "Test valid pedigree collapse.",
+      "Test duplicate candidates.",
+      "Test source and citation relationships.",
+      "Test FamilySearch identifier preservation.",
+      "Test pagination.",
+      "Test graph traversal limits.",
+      "Test stale proposal rejection.",
+      "Test unauthorized approval rejection.",
+      "Test SQL injection prevention.",
+      "Test path traversal prevention.",
+      "Test malicious instructions embedded in database notes."
+    ]
+  },
+  "references": [
+    {
+      "name": "RootsMagic",
+      "url": "https://www.rootsmagic.com/",
+      "purpose": "Official application documentation"
+    },
+    {
+      "name": "RootsMagic Wiki",
+      "url": "https://wiki.rootsmagic.com/",
+      "purpose": "Application behavior and feature documentation"
+    },
+    {
+      "name": "SQLite Tools for RootsMagic",
+      "url": "https://sqlitetoolsforrootsmagic.com/",
+      "purpose": "Community database reverse engineering",
+      "warning": "Verify all findings against RootsMagic 12."
+    },
+    {
+      "name": "FamilySearch Developer Documentation",
+      "url": "https://developers.familysearch.org/",
+      "purpose": "FamilySearch data model and synchronization concepts"
+    },
+    {
+      "name": "Model Context Protocol",
+      "url": "https://modelcontextprotocol.io/",
+      "purpose": "Current MCP specification"
+    },
+    {
+      "name": "Official MCP Python SDK",
+      "url": "https://github.com/modelcontextprotocol/python-sdk",
+      "purpose": "MCP server implementation"
+    },
+    {
+      "name": "Ollama Documentation",
+      "url": "https://docs.ollama.com/",
+      "purpose": "Local LLM and tool calling integration"
+    },
+    {
+      "name": "GEDCOM Specification",
+      "url": "https://gedcom.io/",
+      "purpose": "Genealogical data interchange and date semantics"
+    },
+    {
+      "name": "SQLite Documentation",
+      "url": "https://www.sqlite.org/docs.html",
+      "purpose": "SQLite database access, integrity and backup mechanisms"
+    },
+    {
+      "name": "Gramps Evidence MCP",
+      "url": "https://github.com/ianderso/gramps-evidence-mcp",
+      "purpose": "Potential reference for evidence-oriented genealogical MCP tools",
+      "verification_required": true
+    },
+    {
+      "name": "GEDCOM MCP",
+      "url": "https://github.com/sjmatta/gedcom-mcp",
+      "purpose": "Potential reference for genealogical audits and controlled changes",
+      "verification_required": true
+    }
+  ],
+  "instructions_for_codex": [
+    "Begin with implementation phase 0.",
+    "Locate and inspect the supplied RootsMagic 12 database or backup.",
+    "Ask for the database path if the file cannot be located.",
+    "Do not modify the original database.",
+    "Verify the current MCP specification and Python SDK.",
+    "Verify external references before relying on them.",
+    "Investigate existing RootsMagic MCP implementations before duplicating existing work.",
+    "Evaluate reusable open-source genealogy libraries.",
+    "Respect third-party software licenses.",
+    "Document all verified findings.",
+    "Clearly distinguish verified facts from assumptions.",
+    "Do not invent database structures.",
+    "Create AGENTS.md containing persistent project constraints.",
+    "Create a phased implementation roadmap.",
+    "Prioritize a functional read-only MVP.",
+    "Implement tests alongside production code.",
+    "Use structured MCP tool results.",
+    "Keep deterministic validation independent of LLM inference.",
+    "Keep the MCP server independent of any specific LLM.",
+    "Use the configured remote Ollama endpoint when testing LLM integration.",
+    "Do not implement experimental database writes without explicit authorization.",
+    "Report blockers, unknown database structures and compatibility risks.",
+    "Do not implement every proposed feature in the initial iteration."
+  ],
+  "initial_deliverables": [
+    "Verified RootsMagic 12 database schema report",
+    "Database relationship documentation",
+    "FamilySearch metadata analysis",
+    "Date encoding analysis",
+    "AGENTS.md",
+    "Implementation roadmap",
+    "Python project scaffold",
+    "Read-only SQLite database adapter",
+    "Working MCP server",
+    "Person search tool",
+    "Person retrieval tool",
+    "Family relationship retrieval tools",
+    "FamilySearch identifier lookup tool",
+    "Database statistics tool",
+    "Automated tests",
+    "Installation and configuration documentation"
+  ]
+}
