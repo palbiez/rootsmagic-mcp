@@ -7,6 +7,7 @@
   "journalMode": "delete",
   "customCollations": ["RMNOCASE"],
   "foreignKeysDeclared": false,
+  "coverage": "verified core and phase-relevant tables; additional table names are recorded separately",
   "schemaFingerprint": "34a022991fd8a3ba9df1371c9172ce7f3fe3acdacd0b3cc03bfba5e5353bbb0b",
   "integrityCheckFinding": "row 18 missing from index idxSurnameGiven",
   "tables": {
