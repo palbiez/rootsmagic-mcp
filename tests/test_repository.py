@@ -2,6 +2,8 @@ import sqlite3
 
 from rootsmagic_mcp.database.connection import ReadOnlyDatabase
 from rootsmagic_mcp.repository import RootsMagicRepository
+from rootsmagic_mcp.relationships import RelationshipRepository
+from rootsmagic_mcp.validation import ValidationEngine
 
 
 def make_database(path):
@@ -13,7 +15,7 @@ def make_database(path):
           Given TEXT, Display TEXT, IsPrimary INTEGER);
         CREATE TABLE FamilyTable (FamilyID INTEGER PRIMARY KEY, FatherID INTEGER, MotherID INTEGER);
         CREATE TABLE ChildTable (RecID INTEGER PRIMARY KEY, ChildID INTEGER, FamilyID INTEGER,
-          ChildOrder INTEGER);
+          RelFather INTEGER, RelMother INTEGER, ChildOrder INTEGER);
         CREATE TABLE FamilySearchTable (LinkID INTEGER PRIMARY KEY, rmID INTEGER, fsID TEXT);
     """)
     connection.execute("INSERT INTO PersonTable VALUES (1, 'U1', 'M', 0, 0)")
@@ -42,3 +44,13 @@ def test_write_is_rejected(tmp_path):
         pass
     else:
         raise AssertionError("write query was not rejected")
+
+
+def test_relationship_and_validation_queries(tmp_path):
+    path = tmp_path / "test.rmtree"
+    make_database(path)
+    database = ReadOnlyDatabase(path)
+    relationships = RelationshipRepository(database)
+    assert relationships.children(1) == []
+    report = ValidationEngine(database).report()
+    assert report["categories"]["relationship"] == 0
