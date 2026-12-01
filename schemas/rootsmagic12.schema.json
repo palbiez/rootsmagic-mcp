@@ -1,0 +1,29 @@
+{
+  "database": "RootsMagic 12",
+  "source": "albiez_weniger.rmtree",
+  "verifiedAt": "2026-12-01",
+  "applicationId": 0,
+  "userVersion": 0,
+  "journalMode": "delete",
+  "customCollations": ["RMNOCASE"],
+  "foreignKeysDeclared": false,
+  "schemaFingerprint": "34a022991fd8a3ba9df1371c9172ce7f3fe3acdacd0b3cc03bfba5e5353bbb0b",
+  "integrityCheckFinding": "row 18 missing from index idxSurnameGiven",
+  "tables": {
+    "PersonTable": ["PersonID", "UniqueID", "Sex", "ParentID", "SpouseID", "Color", "Color1", "Color2", "Color3", "Color4", "Color5", "Color6", "Color7", "Color8", "Color9", "Relate1", "Relate2", "Flags", "Living", "IsPrivate", "Proof", "Bookmark", "Note", "UTCModDate"],
+    "NameTable": ["NameID", "OwnerID", "Surname", "Given", "Prefix", "Suffix", "Nickname", "NameType", "Date", "SortDate", "IsPrimary", "IsPrivate", "Proof", "Sentence", "Note", "BirthYear", "DeathYear", "Display", "Language", "UTCModDate", "SurnameMP", "GivenMP", "NicknameMP"],
+    "FamilyTable": ["FamilyID", "FatherID", "MotherID", "ChildID", "HusbOrder", "WifeOrder", "IsPrivate", "Proof", "SpouseLabel", "FatherLabel", "MotherLabel", "SpouseLabelStr", "FatherLabelStr", "MotherLabelStr", "Note", "UTCModDate"],
+    "ChildTable": ["RecID", "ChildID", "FamilyID", "RelFather", "RelMother", "ChildOrder", "IsPrivate", "ProofFather", "ProofMother", "Note", "UTCModDate"],
+    "EventTable": ["EventID", "EventType", "OwnerType", "OwnerID", "FamilyID", "PlaceID", "SiteID", "Date", "SortDate", "IsPrimary", "IsPrivate", "Proof", "Status", "Sentence", "Details", "Note", "UTCModDate"],
+    "PlaceTable": ["PlaceID", "PlaceType", "Name", "Abbrev", "Normalized", "Latitude", "Longitude", "LatLongExact", "MasterID", "Note", "Reverse", "fsID", "anID", "UTCModDate"],
+    "SourceTable": ["SourceID", "Name", "RefNumber", "ActualText", "Comments", "IsPrivate", "TemplateID", "Fields", "UTCModDate"],
+    "SourceTemplateTable": ["TemplateID", "Name", "Description", "Favorite", "Category", "Footnote", "ShortFootnote", "Bibliography", "FieldDefs", "UTCModDate", "SourceName", "CitationName", "Keywords"],
+    "CitationTable": ["CitationID", "SourceID", "Comments", "ActualText", "RefNumber", "Footnote", "ShortFootnote", "Bibliography", "Fields", "UTCModDate", "CitationName"],
+    "CitationLinkTable": ["LinkID", "CitationID", "OwnerType", "OwnerID", "SortOrder", "Quality", "IsPrivate", "Flags", "UTCModDate"],
+    "FamilySearchTable": ["LinkID", "LinkType", "rmID", "fsID", "Modified", "fsVersion", "fsDate", "Status", "UTCModDate", "TreeID"],
+    "MultimediaTable": ["MediaID", "MediaType", "MediaPath", "MediaFile", "URL", "Thumbnail", "Caption", "RefNumber", "Date", "SortDate", "Description", "UTCModDate"],
+    "MediaLinkTable": ["LinkID", "MediaID", "OwnerType", "OwnerID", "IsPrimary", "Include1", "Include2", "Include3", "Include4", "SortOrder", "RectLeft", "RectTop", "RectRight", "RectBottom", "Comments"],
+    "WitnessTable": ["WitnessID", "EventID", "PersonID", "WitnessOrder", "Role", "Sentence", "Note", "Given", "Surname", "Prefix", "Suffix", "UTCModDate"]
+  },
+  "additionalTables": ["AddressLinkTable", "AddressTable", "AncestryTable", "ConfigTable", "DNATable", "ExclusionTable", "FANTable", "FANTypeTable", "FactTypeTable", "GroupTable", "HealthTable", "NameTable", "PayloadTable", "RoleTable", "TagTable", "TaskLinkTable", "TaskTable", "URLTable"]
+}
