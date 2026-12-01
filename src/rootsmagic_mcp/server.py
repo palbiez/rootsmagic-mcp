@@ -6,6 +6,9 @@ import json
 from .config import Settings
 from .database.connection import ReadOnlyDatabase
 from .repository import RootsMagicRepository
+from .relationships import RelationshipRepository
+from .sources import SourceRepository
+from .validation import ValidationEngine
 
 
 def build_server(repository: RootsMagicRepository):
@@ -15,6 +18,9 @@ def build_server(repository: RootsMagicRepository):
         raise RuntimeError("Install the project dependencies to run the MCP server") from exc
 
     mcp = FastMCP("rootsmagic-mcp")
+    relationships = RelationshipRepository(repository.database)
+    sources = SourceRepository(repository.database)
+    validation = ValidationEngine(repository.database)
 
     @mcp.tool()
     def get_database_info() -> dict:
@@ -45,6 +51,56 @@ def build_server(repository: RootsMagicRepository):
     def get_person_by_familysearch_id(familysearch_id: str) -> list[dict]:
         """Resolve a locally stored FamilySearch identifier."""
         return repository.get_person_by_familysearch_id(familysearch_id)
+
+    @mcp.tool()
+    def get_parents(person_id: int) -> list[dict]:
+        """Return verified parent links for a local person."""
+        return relationships.parents(person_id)
+
+    @mcp.tool()
+    def get_children(person_id: int) -> list[dict]:
+        """Return verified child links for a local person."""
+        return relationships.children(person_id)
+
+    @mcp.tool()
+    def get_spouses(person_id: int) -> list[dict]:
+        """Return spouse links derived from family records."""
+        return relationships.spouses(person_id)
+
+    @mcp.tool()
+    def get_siblings(person_id: int) -> list[dict]:
+        """Return siblings sharing a family link."""
+        return relationships.siblings(person_id)
+
+    @mcp.tool()
+    def get_ancestors(person_id: int, depth: int = 4) -> list[dict]:
+        """Traverse verified parent links up to a bounded generation depth."""
+        return relationships.traverse(person_id, "ancestors", depth)
+
+    @mcp.tool()
+    def get_descendants(person_id: int, depth: int = 3) -> list[dict]:
+        """Traverse verified child links up to a bounded generation depth."""
+        return relationships.traverse(person_id, "descendants", depth)
+
+    @mcp.tool()
+    def get_source(source_id: int) -> dict | None:
+        """Retrieve one source without decoding opaque template fields."""
+        return sources.get_source(source_id)
+
+    @mcp.tool()
+    def get_citation(citation_id: int) -> dict | None:
+        """Retrieve one citation and its source name."""
+        return sources.get_citation(citation_id)
+
+    @mcp.tool()
+    def get_person_sources(person_id: int) -> list[dict]:
+        """Return citations linked to a local person."""
+        return sources.person_sources(person_id)
+
+    @mcp.tool()
+    def get_validation_report() -> dict:
+        """Run bounded deterministic relationship and duplicate-name checks."""
+        return validation.report()
 
     return mcp
 
