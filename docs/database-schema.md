@@ -18,7 +18,7 @@ Die Datei enthält 31 Tabellen:
 
 `AddressLinkTable`, `AddressTable`, `AncestryTable`, `ChildTable`, `CitationLinkTable`, `CitationTable`, `ConfigTable`, `DNATable`, `EventTable`, `ExclusionTable`, `FANTable`, `FANTypeTable`, `FactTypeTable`, `FamilySearchTable`, `FamilyTable`, `GroupTable`, `HealthTable`, `MediaLinkTable`, `MultimediaTable`, `NameTable`, `PayloadTable`, `PersonTable`, `PlaceTable`, `RoleTable`, `SourceTable`, `SourceTemplateTable`, `TagTable`, `TaskLinkTable`, `TaskTable`, `URLTable`, `WitnessTable`.
 
-Die vollständige, maschinenlesbare Spaltenübersicht liegt in [rootsmagic12.schema.json](../schemas/rootsmagic12.schema.json). Kernspalten wurden direkt mit `PRAGMA table_xinfo` geprüft; die Anwendung darf keine nicht dokumentierten Spalten voraussetzen.
+Die maschinenlesbare Übersicht der für Phase 1–4 relevanten Tabellen liegt in [rootsmagic12.schema.json](../schemas/rootsmagic12.schema.json). Die zusätzlichen Tabellennamen wurden verifiziert; ihre vollständigen Spalten werden erst bei einer konkreten Funktion als Teil der jeweiligen Abhängigkeit freigegeben. Die Anwendung darf keine nicht dokumentierten Spalten voraussetzen.
 
 ## Verifizierte Größen
 
