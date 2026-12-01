@@ -10,7 +10,8 @@ Untersucht wurde die bereitgestellte Datei `albiez_weniger.rmtree` am 1. Dezembe
 - erkannte Kollation: `RMNOCASE`
 - Schema-Fingerprint (SHA-256): `34a022991fd8a3ba9df1371c9172ce7f3fe3acdacd0b3cc03bfba5e5353bbb0b`
 - SQLite-Fremdschlüssel: nicht deklariert; Beziehungen werden über ID-Spalten und Indizes abgebildet.
-- `PRAGMA integrity_check` meldet `row 18 missing from index idxSurnameGiven`. Das ist ein Befund der gelieferten Datenbank und wurde nicht repariert.
+- Die ursprüngliche Kopie hatte mehrere inkonsistente Namensindizes (`idxSurnameGiven`, `idxSurname` und `idxGiven`). Am 1. Dezember 2026 wurden die Indizes mit `REINDEX` neu aufgebaut; die Tabelleninhalte wurden dabei nicht verändert.
+- Die reparierte Arbeitskopie besteht den anschließenden `PRAGMA integrity_check` mit `ok`. Vor der Reparatur wurde [albiez_weniger.before-index-repair-20261201.rmtree](../albiez_weniger.before-index-repair-20261201.rmtree) als Sicherung angelegt.
 
 ## Tabellen
 
