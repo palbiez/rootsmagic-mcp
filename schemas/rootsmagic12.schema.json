@@ -9,7 +9,7 @@
   "foreignKeysDeclared": false,
   "coverage": "verified core and phase-relevant tables; additional table names are recorded separately",
   "schemaFingerprint": "34a022991fd8a3ba9df1371c9172ce7f3fe3acdacd0b3cc03bfba5e5353bbb0b",
-  "integrityCheckFinding": "row 18 missing from index idxSurnameGiven",
+  "integrityCheckFinding": "repaired 2026-12-01: rebuilt inconsistent NameTable indexes with REINDEX; PRAGMA integrity_check = ok",
   "tables": {
     "PersonTable": ["PersonID", "UniqueID", "Sex", "ParentID", "SpouseID", "Color", "Color1", "Color2", "Color3", "Color4", "Color5", "Color6", "Color7", "Color8", "Color9", "Relate1", "Relate2", "Flags", "Living", "IsPrivate", "Proof", "Bookmark", "Note", "UTCModDate"],
     "NameTable": ["NameID", "OwnerID", "Surname", "Given", "Prefix", "Suffix", "Nickname", "NameType", "Date", "SortDate", "IsPrimary", "IsPrivate", "Proof", "Sentence", "Note", "BirthYear", "DeathYear", "Display", "Language", "UTCModDate", "SurnameMP", "GivenMP", "NicknameMP"],
