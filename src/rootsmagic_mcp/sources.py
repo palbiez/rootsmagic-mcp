@@ -72,6 +72,30 @@ class SourceRepository:
     def person_sources(self, person_id: int) -> list[dict[str, Any]]:
         return self.owner_citations(0, person_id)
 
+    def event_sources(self, event_id: int) -> list[dict[str, Any]]:
+        return self.owner_citations(2, event_id)
+
+    def person_source_coverage(self, person_id: int) -> dict[str, Any]:
+        """Calculate citation coverage for a person's event facts."""
+        sql = """SELECT COUNT(*) AS total_events,
+                         SUM(CASE WHEN EXISTS (
+                           SELECT 1 FROM CitationLinkTable cl
+                           WHERE cl.OwnerType = 2 AND cl.OwnerID = e.EventID
+                         ) THEN 1 ELSE 0 END) AS cited_events
+                  FROM EventTable e
+                  WHERE e.OwnerType = 0 AND e.OwnerID = ?"""
+        with self.database.connect() as connection:
+            row = connection.execute(sql, (person_id,)).fetchone()
+        total = int(row["total_events"] or 0)
+        cited = int(row["cited_events"] or 0)
+        return {
+            "person_id": person_id,
+            "total_events": total,
+            "cited_events": cited,
+            "uncited_events": total - cited,
+            "coverage_ratio": cited / total if total else None,
+        }
+
     def decode_quality(self, quality: str | None) -> dict[str, str | None]:
         """Decode the three-part RM citation quality code without changing it."""
         value = quality or "~~~"
