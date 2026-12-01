@@ -24,3 +24,7 @@ The project is designed for local-first genealogical research, evidence analysis
 8. Keep experimental database writes disabled until all safety prerequisites are verified.
 
 The detailed project plan is tracked in Linear under `rootsmagic-mcp`.
+
+## Phase 1 status
+
+The read-only foundation is implemented under `src/rootsmagic_mcp/`. It provides schema discovery, compatibility checks, database statistics, person search/retrieval, family retrieval, FamilySearch identifier lookup, and an MCP server entry point. Tests use synthetic SQLite data; the supplied RootsMagic 12 database is opened read-only and its `RMNOCASE` collation is registered locally.
