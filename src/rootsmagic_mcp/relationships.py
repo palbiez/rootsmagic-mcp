@@ -75,3 +75,72 @@ class RelationshipRepository:
                 result.append(item)
                 queue.append((child_id, level + 1))
         return result
+
+    def _neighbor_ids(self, person_id: int) -> list[tuple[int, str]]:
+        parents = [(row["PersonID"], "parent") for row in self.parents(person_id)]
+        children = [(row["PersonID"], "child") for row in self.children(person_id)]
+        return parents + children
+
+    def relationship_path(self, start_person_id: int, end_person_id: int, max_nodes: int = 5000) -> dict[str, Any]:
+        """Find a bounded path over verified parent/child edges."""
+        if start_person_id == end_person_id:
+            return {"connected": True, "path": [{"person_id": start_person_id, "edge": None}]}
+        queue = deque([start_person_id])
+        previous: dict[int, tuple[int, str] | None] = {start_person_id: None}
+        while queue and len(previous) <= max(1, min(max_nodes, 10000)):
+            current = queue.popleft()
+            for neighbor, edge in self._neighbor_ids(current):
+                if neighbor in previous:
+                    continue
+                previous[neighbor] = (current, edge)
+                if neighbor == end_person_id:
+                    path: list[dict[str, Any]] = [{"person_id": neighbor, "edge": edge}]
+                    cursor = current
+                    while cursor != start_person_id:
+                        prior, prior_edge = previous[cursor]  # type: ignore[misc]
+                        path.append({"person_id": cursor, "edge": prior_edge})
+                        cursor = prior
+                    path.append({"person_id": start_person_id, "edge": None})
+                    path.reverse()
+                    return {"connected": True, "path": path}
+                queue.append(neighbor)
+        return {"connected": False, "path": [], "reason": "no_path_or_node_limit"}
+
+    def ancestor_collapses(self, person_id: int, depth: int = 20) -> list[dict[str, Any]]:
+        """Find ancestors reached through more than one parent branch."""
+        depth = max(0, min(depth, 20))
+        queue = deque([(person_id, 0, frozenset())])
+        paths: dict[int, set[frozenset[int]]] = {}
+        while queue:
+            current, level, branches = queue.popleft()
+            if level >= depth:
+                continue
+            for parent in self.parents(current):
+                ancestor = int(parent["PersonID"])
+                next_branches = branches | {int(parent["PersonID"])} if level == 0 else branches
+                paths.setdefault(ancestor, set()).add(next_branches)
+                queue.append((ancestor, level + 1, next_branches))
+        return [
+            {"person_id": ancestor, "branch_count": len(branch_sets)}
+            for ancestor, branch_sets in sorted(paths.items())
+            if len(branch_sets) > 1
+        ]
+
+    def relationship_cycles(self, person_id: int, depth: int = 20) -> list[list[int]]:
+        """Detect parent cycles without allowing traversal to run indefinitely."""
+        cycles: set[tuple[int, ...]] = set()
+
+        def visit(current: int, path: tuple[int, ...], remaining: int) -> None:
+            if remaining <= 0:
+                return
+            for parent in self.parents(current):
+                ancestor = int(parent["PersonID"])
+                if ancestor in path:
+                    index = path.index(ancestor)
+                    cycle = path[index:] + (ancestor,)
+                    cycles.add(cycle)
+                else:
+                    visit(ancestor, path + (ancestor,), remaining - 1)
+
+        visit(person_id, (person_id,), max(0, min(depth, 20)))
+        return [list(cycle) for cycle in sorted(cycles)]
