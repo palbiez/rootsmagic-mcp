@@ -4,6 +4,7 @@ from rootsmagic_mcp.database.connection import ReadOnlyDatabase
 from rootsmagic_mcp.repository import RootsMagicRepository
 from rootsmagic_mcp.relationships import RelationshipRepository
 from rootsmagic_mcp.validation import ValidationEngine
+from rootsmagic_mcp.dates import MAX_SORT_DATE, inspect_date
 
 
 def make_database(path):
@@ -16,11 +17,19 @@ def make_database(path):
         CREATE TABLE FamilyTable (FamilyID INTEGER PRIMARY KEY, FatherID INTEGER, MotherID INTEGER);
         CREATE TABLE ChildTable (RecID INTEGER PRIMARY KEY, ChildID INTEGER, FamilyID INTEGER,
           RelFather INTEGER, RelMother INTEGER, ChildOrder INTEGER);
-        CREATE TABLE FamilySearchTable (LinkID INTEGER PRIMARY KEY, rmID INTEGER, fsID TEXT);
+        CREATE TABLE FamilySearchTable (LinkID INTEGER PRIMARY KEY, rmID INTEGER, fsID TEXT,
+          Modified INTEGER, fsVersion TEXT, Status INTEGER, TreeID TEXT);
+        CREATE TABLE SourceTable (SourceID INTEGER PRIMARY KEY, Name TEXT);
+        CREATE TABLE CitationTable (CitationID INTEGER PRIMARY KEY, SourceID INTEGER, CitationName TEXT);
+        CREATE TABLE CitationLinkTable (LinkID INTEGER PRIMARY KEY, CitationID INTEGER,
+          OwnerType INTEGER, OwnerID INTEGER, Quality TEXT);
     """)
     connection.execute("INSERT INTO PersonTable VALUES (1, 'U1', 'M', 0, 0)")
     connection.execute("INSERT INTO NameTable VALUES (1, 1, 'Albiez', 'Philipp', 'Philipp Albiez', 1)")
-    connection.execute("INSERT INTO FamilySearchTable VALUES (1, 1, 'FS-1')")
+    connection.execute("INSERT INTO FamilySearchTable VALUES (1, 1, 'FS-1', 1, '', 4, '')")
+    connection.execute("INSERT INTO SourceTable VALUES (1, 'Testquelle')")
+    connection.execute("INSERT INTO CitationTable VALUES (1, 1, 'Zitat 1')")
+    connection.execute("INSERT INTO CitationLinkTable VALUES (1, 1, 0, 1, 'PDO')")
     connection.commit()
     connection.close()
 
@@ -54,3 +63,35 @@ def test_relationship_and_validation_queries(tmp_path):
     assert relationships.children(1) == []
     report = ValidationEngine(database).report()
     assert report["categories"]["relationship"] == 0
+
+
+def test_polymorphic_citations_and_familysearch_report(tmp_path):
+    path = tmp_path / "test.rmtree"
+    make_database(path)
+    database = ReadOnlyDatabase(path)
+    from rootsmagic_mcp.sources import SourceRepository
+
+    sources = SourceRepository(database)
+    assert sources.person_sources(1)[0]["CitationID"] == 1
+    assert sources.owner_citations(1, 1) == []
+    assert sources.decode_quality("PDX") == {
+        "information": "primary", "evidence": "direct", "source": "derivative"
+    }
+    report = RootsMagicRepository(database).familysearch_link_report()
+    assert report["modified_count"] == 1
+    assert report["orphan_candidate_count"] == 1
+    assert report["orphan_candidates"][0]["fsID"] == "FS-1"
+
+
+def test_source_field_roundtrip_and_conservative_date_parser(tmp_path):
+    payload = b"<Root><Fields><Field><Name>Page</Name><Value>42 &amp; 43</Value></Field></Fields></Root>"
+    from rootsmagic_mcp.sources import SourceRepository
+
+    fields = SourceRepository.decode_fields(payload)
+    assert fields == [{"name": "Page", "value": "42 & 43"}]
+    assert SourceRepository.encode_fields(fields) == payload
+    parsed = inspect_date("D.+20150627..+00000000..", MAX_SORT_DATE)
+    assert parsed["kind"] == "exact"
+    assert parsed["date"] == "2015-06-27"
+    assert parsed["sort_date_is_blank_sentinel"] is True
+    assert inspect_date("unknown-rootsmagic-code")["kind"] == "unknown"
