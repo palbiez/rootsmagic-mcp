@@ -6,13 +6,15 @@ Künftige Schreibfunktionen umfassen unter anderem:
 - Vorschläge zum Anlegen fehlender `CitationLinkTable`-Verbindungen.
 - Weitere klar abgegrenzte, reversible Korrekturen nach Schema- und RootsMagic-Prüfung.
 
+Für neue `CitationLinkTable`-Verbindungen müssen `CitationID`, der polymorphe `OwnerType`/`OwnerID`-Schlüssel, die Qualitätsangabe und bereits vorhandene Links geprüft werden. Ein fehlender Texttreffer allein ist kein ausreichender Änderungsgrund.
+
 ## Ablauf
 
 1. Read-only-Analyse erkennt einen möglichen Änderungsbedarf.
 2. Der Server erzeugt einen Vorschlag mit Datensatz-ID, altem Wert, neuem Wert, Begründung und Quellen.
 3. Der Nutzer prüft eine Vorher-/Nachher-Vorschau.
 4. Vor dem Schreiben wird eine SQLite-Sicherung außerhalb der Datenbankdatei erzeugt.
-5. Eine unabhängige Freigabe mit dem expliziten Arbeitskopie-Schlüssel ist erforderlich.
+5. Die Operation muss ausdrücklich auf eine benannte Arbeitskopie zielen und nachvollziehbar bestätigt werden; eine zusätzliche unabhängige Freigabe ist dafür nicht zwingend.
 6. Die Operation prüft, dass die alten Werte noch unverändert sind (Stale-Proposal-Schutz).
 7. Die Transaktion wird atomar ausgeführt und danach mit `PRAGMA integrity_check` geprüft.
 8. Bei Fehlern wird zurückgerollt; die Sicherung bleibt zur manuellen Wiederherstellung erhalten.
