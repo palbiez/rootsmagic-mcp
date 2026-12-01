@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import sqlite3
 from pathlib import Path
+import shutil
 from typing import Any
 
 
@@ -36,3 +37,68 @@ class ProposalStore:
             return [dict(row) for row in connection.execute(
                 "SELECT * FROM proposals WHERE status = 'pending' ORDER BY proposal_id"
             )]
+
+
+class WriteAuthorizationError(PermissionError):
+    """Raised when a write is attempted without an explicit independent approval."""
+
+
+class WriteExecutor:
+    """Apply narrowly scoped changes only after an explicit, external approval.
+
+    This class is intentionally not exposed as an MCP tool yet. It is the guarded
+    foundation for future operations on a verified working copy.
+    """
+
+    def __init__(self, database_path: str | Path):
+        self.database_path = Path(database_path).expanduser().resolve()
+
+    def _authorize(self, approval: str, backup_path: Path) -> None:
+        if approval != "APPLY_WRITES_TO_WORKING_COPY":
+            raise WriteAuthorizationError("Explicit independent write approval is required")
+        if backup_path.resolve() == self.database_path:
+            raise WriteAuthorizationError("Backup must be different from the database")
+
+    def normalize_places(
+        self,
+        updates: list[dict[str, Any]],
+        *,
+        backup_path: str | Path,
+        approval: str,
+    ) -> int:
+        """Update only verified PlaceTable names and preserve old values in the audit.
+
+        Each update must contain ``place_id``, ``old_name`` and ``new_name``. The
+        caller must create and review a proposal before passing the approval token.
+        """
+        backup = Path(backup_path).expanduser().resolve()
+        self._authorize(approval, backup)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.database_path, backup)
+        connection = sqlite3.connect(self.database_path)
+        connection.create_collation("RMNOCASE", lambda a, b: (a.casefold() > b.casefold()) - (a.casefold() < b.casefold()))
+        try:
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("BEGIN IMMEDIATE")
+            changed = 0
+            for update in updates:
+                row = connection.execute(
+                    "SELECT Name FROM PlaceTable WHERE PlaceID = ?", (update["place_id"],)
+                ).fetchone()
+                if not row or row[0] != update["old_name"]:
+                    raise ValueError(f"Stale place proposal: {update['place_id']}")
+                connection.execute(
+                    "UPDATE PlaceTable SET Name = ?, Normalized = ? WHERE PlaceID = ?",
+                    (update["new_name"], update["new_name"], update["place_id"]),
+                )
+                changed += 1
+            check = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if check != "ok":
+                raise RuntimeError(f"Integrity check failed after write: {check}")
+            connection.commit()
+            return changed
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
