@@ -140,6 +140,11 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return sources.person_source_coverage(person_id)
 
     @mcp.tool()
+    def get_person_evidence_matrix(person_id: int) -> list[dict]:
+        """Return person events with linked citations and decoded quality."""
+        return sources.person_evidence_matrix(person_id)
+
+    @mcp.tool()
     def get_owner_citations(owner_type: int, owner_id: int) -> list[dict]:
         """Return citations for a polymorphic RootsMagic owner type and ID."""
         return sources.owner_citations(owner_type, owner_id)
