@@ -23,6 +23,8 @@ def make_database(path):
         CREATE TABLE CitationTable (CitationID INTEGER PRIMARY KEY, SourceID INTEGER, CitationName TEXT);
         CREATE TABLE CitationLinkTable (LinkID INTEGER PRIMARY KEY, CitationID INTEGER,
           OwnerType INTEGER, OwnerID INTEGER, Quality TEXT);
+        CREATE TABLE EventTable (EventID INTEGER PRIMARY KEY, EventType INTEGER,
+          OwnerType INTEGER, OwnerID INTEGER);
     """)
     connection.execute("INSERT INTO PersonTable VALUES (1, 'U1', 'M', 0, 0)")
     connection.execute("INSERT INTO NameTable VALUES (1, 1, 'Albiez', 'Philipp', 'Philipp Albiez', 1)")
@@ -30,6 +32,9 @@ def make_database(path):
     connection.execute("INSERT INTO SourceTable VALUES (1, 'Testquelle')")
     connection.execute("INSERT INTO CitationTable VALUES (1, 1, 'Zitat 1')")
     connection.execute("INSERT INTO CitationLinkTable VALUES (1, 1, 0, 1, 'PDO')")
+    connection.execute("INSERT INTO EventTable VALUES (1, 1, 0, 1)")
+    connection.execute("INSERT INTO EventTable VALUES (2, 2, 0, 1)")
+    connection.execute("INSERT INTO CitationLinkTable VALUES (2, 1, 2, 1, 'SDN')")
     connection.commit()
     connection.close()
 
@@ -73,6 +78,11 @@ def test_polymorphic_citations_and_familysearch_report(tmp_path):
 
     sources = SourceRepository(database)
     assert sources.person_sources(1)[0]["CitationID"] == 1
+    assert sources.event_sources(1)[0]["OwnerType"] == 2
+    assert sources.person_source_coverage(1) == {
+        "person_id": 1, "total_events": 2, "cited_events": 1,
+        "uncited_events": 1, "coverage_ratio": 0.5,
+    }
     assert sources.owner_citations(1, 1) == []
     assert sources.decode_quality("PDX") == {
         "information": "primary", "evidence": "direct", "source": "derivative"
