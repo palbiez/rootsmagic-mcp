@@ -10,6 +10,7 @@ from .relationships import RelationshipRepository
 from .sources import SourceRepository
 from .validation import ValidationEngine
 from .ollama import OllamaClient
+from .dates import inspect_date
 
 
 def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
@@ -94,9 +95,39 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return sources.get_citation(citation_id)
 
     @mcp.tool()
+    def get_source_fields(source_id: int) -> list[dict]:
+        """Decode observed XML fields from a source without modifying them."""
+        return sources.source_fields(source_id)
+
+    @mcp.tool()
+    def get_citation_fields(citation_id: int) -> list[dict]:
+        """Decode observed XML fields from a citation without modifying them."""
+        return sources.citation_fields(citation_id)
+
+    @mcp.tool()
+    def inspect_rootsmagic_date(value: str | None, sort_date: int | None = None) -> dict:
+        """Inspect a RootsMagic date conservatively and preserve its raw value."""
+        return inspect_date(value, sort_date)
+
+    @mcp.tool()
     def get_person_sources(person_id: int) -> list[dict]:
         """Return citations linked to a local person."""
         return sources.person_sources(person_id)
+
+    @mcp.tool()
+    def get_owner_citations(owner_type: int, owner_id: int) -> list[dict]:
+        """Return citations for a polymorphic RootsMagic owner type and ID."""
+        return sources.owner_citations(owner_type, owner_id)
+
+    @mcp.tool()
+    def decode_citation_quality(quality: str | None) -> dict:
+        """Decode a RootsMagic three-character citation quality code."""
+        return sources.decode_quality(quality)
+
+    @mcp.tool()
+    def get_familysearch_link_report(limit: int = 100) -> dict:
+        """Return read-only FamilySearch status and orphan candidates."""
+        return repository.familysearch_link_report(limit)
 
     @mcp.tool()
     def get_validation_report() -> dict:
