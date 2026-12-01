@@ -1,3 +1,7 @@
 credentials.txt
 *.dpapi
 *.rmtree
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
