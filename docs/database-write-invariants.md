@@ -13,5 +13,5 @@ Phase 0 und Phase 1 arbeiten ausschließlich read-only.
 
 - Keine Person, Quelle, Citation, FamilySearch-Verknüpfung oder Medienreferenz wird automatisch geändert oder gelöscht.
 - Unbekannte Tabellen, Spalten und Binär-/Payload-Felder werden nicht stillschweigend verworfen.
-- Vor zukünftigen Schreiboperationen sind Backup, Schema-Fingerprint, Integritätsprüfung, Anwendungsprüfung in RootsMagic und eine unabhängige Freigabe erforderlich.
-- Der Integritätsbefund der gelieferten Datei (`idxSurnameGiven`) wird dokumentiert, aber nicht automatisch repariert.
+- Vor zukünftigen Schreiboperationen sind Backup, Schema-Fingerprint, Integritätsprüfung, ein nachvollziehbarer Änderungsbericht und eine Rollback-Möglichkeit erforderlich. Eine zusätzliche unabhängige Freigabe ist nicht zwingend, wenn die Operation ausdrücklich auf einer Arbeitskopie ausgeführt wird.
+- Der ursprüngliche Integritätsbefund der gelieferten Kopie wurde vor weiteren Schreibtests durch einen gesicherten `REINDEX` behoben. Vor jedem künftigen fachlichen Schreibvorgang muss erneut ein Integritätscheck durchgeführt werden.
