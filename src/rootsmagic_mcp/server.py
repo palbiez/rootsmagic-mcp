@@ -85,6 +85,21 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return relationships.traverse(person_id, "descendants", depth)
 
     @mcp.tool()
+    def find_relationship_path(start_person_id: int, end_person_id: int) -> dict:
+        """Find a bounded path between two people using parent/child edges."""
+        return relationships.relationship_path(start_person_id, end_person_id)
+
+    @mcp.tool()
+    def find_ancestor_collapses(person_id: int, depth: int = 20) -> list[dict]:
+        """Find ancestors reached through multiple parent branches."""
+        return relationships.ancestor_collapses(person_id, depth)
+
+    @mcp.tool()
+    def detect_relationship_cycles(person_id: int, depth: int = 20) -> list[list[int]]:
+        """Detect bounded cycles in parent relationships."""
+        return relationships.relationship_cycles(person_id, depth)
+
+    @mcp.tool()
     def get_source(source_id: int) -> dict | None:
         """Retrieve one source without decoding opaque template fields."""
         return sources.get_source(source_id)
