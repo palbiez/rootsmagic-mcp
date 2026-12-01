@@ -95,3 +95,21 @@ def test_source_field_roundtrip_and_conservative_date_parser(tmp_path):
     assert parsed["date"] == "2015-06-27"
     assert parsed["sort_date_is_blank_sentinel"] is True
     assert inspect_date("unknown-rootsmagic-code")["kind"] == "unknown"
+
+
+def test_paths_collapses_and_cycles(tmp_path):
+    path = tmp_path / "relationships.rmtree"
+    make_database(path)
+    connection = sqlite3.connect(path)
+    connection.executemany("INSERT INTO PersonTable(PersonID, UniqueID) VALUES (?, ?)",
+                           [(2, "U2"), (3, "U3"), (4, "U4"), (5, "U5")])
+    connection.executemany("INSERT INTO FamilyTable(FamilyID, FatherID, MotherID) VALUES (?, ?, ?)",
+                           [(1, 2, 3), (2, 4, 5), (3, 4, 5), (4, 1, 5)])
+    connection.executemany("INSERT INTO ChildTable(RecID, ChildID, FamilyID, RelFather, RelMother, ChildOrder) VALUES (?, ?, ?, 0, 0, 0)",
+                           [(1, 1, 1), (2, 2, 2), (3, 3, 3), (4, 2, 4)])
+    connection.commit()
+    connection.close()
+    relationships = RelationshipRepository(ReadOnlyDatabase(path))
+    assert relationships.relationship_path(1, 4)["connected"] is True
+    assert any(item["person_id"] == 4 for item in relationships.ancestor_collapses(1))
+    assert relationships.relationship_cycles(1)
