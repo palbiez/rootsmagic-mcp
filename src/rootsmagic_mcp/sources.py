@@ -123,6 +123,33 @@ class SourceRepository:
                 })
         return matrix
 
+    def person_research_hypotheses(self, person_id: int) -> list[dict[str, Any]]:
+        """Create deterministic, reviewable research prompts from evidence gaps."""
+        hypotheses = []
+        for row in self.person_evidence_matrix(person_id):
+            event = row["event"]
+            event_id = int(event["EventID"])
+            if row["evidence_status"] == "uncited":
+                hypotheses.append({
+                    "type": "missing_citation",
+                    "event_id": event_id,
+                    "statement": "Für dieses Ereignis fehlt eine verknüpfte Quelle oder ein Zitat.",
+                    "basis": "no CitationLinkTable row for OwnerType=2 and this EventID",
+                    "certainty": "open",
+                })
+            for citation in row["citations"]:
+                quality = citation["quality_decoded"]
+                if quality["evidence"] in {"negative", "unknown"}:
+                    hypotheses.append({
+                        "type": "review_citation_quality",
+                        "event_id": event_id,
+                        "citation_id": citation["CitationID"],
+                        "statement": "Die Belegqualität dieses Zitats sollte fachlich geprüft werden.",
+                        "basis": f"citation quality evidence={quality['evidence']}",
+                        "certainty": "open",
+                    })
+        return hypotheses
+
     def decode_quality(self, quality: str | None) -> dict[str, str | None]:
         """Decode the three-part RM citation quality code without changing it."""
         value = quality or "~~~"
