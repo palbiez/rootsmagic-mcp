@@ -10,4 +10,4 @@ Das ist eine Mindestprüfung, keine Behauptung vollständiger RootsMagic-12-Komp
 - Die vollständige Tabellen- und Spaltenliste ist in [database-schema.md](./database-schema.md) und [rootsmagic12.schema.json](../schemas/rootsmagic12.schema.json) dokumentiert.
 - Es bestehen keine deklarativen Foreign Keys.
 - Die `RMNOCASE`-Kollation ist erforderlich.
-- Der SQLite-Integritätscheck meldet einen fehlenden Eintrag im Index `idxSurnameGiven`; deshalb wird die Datei nicht automatisch repariert oder als vollständig integer behauptet.
+- Die ursprüngliche Kopie enthielt inkonsistente Namensindizes. Diese wurden auf der Arbeitskopie neu aufgebaut; der anschließende SQLite-Integritätscheck liefert `ok`. Das bestätigt die SQLite-Struktur, ersetzt aber nicht die Prüfung in RootsMagic.
