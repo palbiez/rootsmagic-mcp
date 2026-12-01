@@ -28,3 +28,7 @@ The detailed project plan is tracked in Linear under `rootsmagic-mcp`.
 ## Phase 1 status
 
 The read-only foundation is implemented under `src/rootsmagic_mcp/`. It provides schema discovery, compatibility checks, database statistics, person search/retrieval, family retrieval, FamilySearch identifier lookup, and an MCP server entry point. Tests use synthetic SQLite data; the supplied RootsMagic 12 database is opened read-only and its `RMNOCASE` collation is registered locally.
+
+Phase 0 is documented under `docs/` and `schemas/`. Phase 2 relationship traversal, Phase 3 source/citation retrieval, deterministic validation, and a separate proposal store are available as read-only or proposal-only components. Experimental writes to RootsMagic remain disabled.
+
+Known findings and cross-phase dependencies are collected in [docs/dependencies-and-blockers.md](docs/dependencies-and-blockers.md).
