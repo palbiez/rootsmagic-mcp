@@ -9,9 +9,10 @@ from .repository import RootsMagicRepository
 from .relationships import RelationshipRepository
 from .sources import SourceRepository
 from .validation import ValidationEngine
+from .ollama import OllamaClient
 
 
-def build_server(repository: RootsMagicRepository):
+def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
     try:
         from mcp.server.fastmcp import FastMCP
     except ImportError as exc:
@@ -102,6 +103,20 @@ def build_server(repository: RootsMagicRepository):
         """Run bounded deterministic relationship and duplicate-name checks."""
         return validation.report()
 
+    @mcp.tool()
+    def list_ollama_models() -> list[str]:
+        """List models exposed by the configured Ollama endpoint."""
+        if ollama is None:
+            return []
+        return ollama.list_models()
+
+    @mcp.tool()
+    def generate_with_ollama(model: str, prompt: str) -> str:
+        """Generate text with an explicitly selected local Ollama model."""
+        if ollama is None:
+            raise RuntimeError("Ollama is not configured")
+        return ollama.generate(model, prompt)
+
     return mcp
 
 
@@ -111,7 +126,7 @@ def main() -> None:
     args = parser.parse_args()
     settings = Settings.from_env(args.database)
     repository = RootsMagicRepository(ReadOnlyDatabase(settings.database_path))
-    build_server(repository).run()
+    build_server(repository, OllamaClient(settings.ollama_base_url)).run()
 
 
 if __name__ == "__main__":
