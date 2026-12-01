@@ -83,6 +83,10 @@ def test_polymorphic_citations_and_familysearch_report(tmp_path):
         "person_id": 1, "total_events": 2, "cited_events": 1,
         "uncited_events": 1, "coverage_ratio": 0.5,
     }
+    matrix = sources.person_evidence_matrix(1)
+    assert [row["evidence_status"] for row in matrix] == ["cited", "uncited"]
+    assert matrix[0]["citations"][0]["quality_decoded"]["evidence"] == "direct"
+    assert matrix[1]["citations"] == []
     assert sources.owner_citations(1, 1) == []
     assert sources.decode_quality("PDX") == {
         "information": "primary", "evidence": "direct", "source": "derivative"
