@@ -8,6 +8,8 @@ Künftige Schreibfunktionen umfassen unter anderem:
 
 Für neue `CitationLinkTable`-Verbindungen müssen `CitationID`, der polymorphe `OwnerType`/`OwnerID`-Schlüssel, die Qualitätsangabe und bereits vorhandene Links geprüft werden. Ein fehlender Texttreffer allein ist kein ausreichender Änderungsgrund.
 
+Die read-only-Funktion `get_person_evidence_matrix` liefert für jede Ereignis-Tatsache einer Person den Rohdatensatz, die verknüpften Zitate und eine dekodierte Darstellung des dreistelligen Qualitätscodes. Ereignisse ohne Zitat werden als `uncited` ausgewiesen. Diese Matrix ist eine Evidenzübersicht und keine automatische Aussage über Wahrheit oder Fehler; Schreibvorschläge müssen weiterhin separat geprüft und protokolliert werden.
+
 ## Ablauf
 
 1. Read-only-Analyse erkennt einen möglichen Änderungsbedarf.
