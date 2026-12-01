@@ -7,10 +7,10 @@ The project is designed for local-first genealogical research, evidence analysis
 ## Safety and privacy
 
 - Read-only by default.
-- The original RootsMagic database must never be modified during development.
+- The original RootsMagic database must never be modified during development; the supplied working copy may be repaired and tested after a backup.
 - Personal genealogical data and credentials are excluded from Git.
 - FamilySearch synchronization remains mediated by RootsMagic.
-- Database writes require a verified backup, schema fingerprint, integrity checks, and explicit independent approval. Planned operations include place normalization and controlled creation of missing source links.
+- Database writes require a verified backup, schema fingerprint, integrity checks, rollback capability, and an explicit target working copy. Planned operations include place normalization and controlled creation of missing source links.
 
 ## Roadmap
 
@@ -33,4 +33,5 @@ Phase 0 is documented under `docs/` and `schemas/`. Phase 2 relationship travers
 
 Ollama is supported through `OLLAMA_BASE_URL` and defaults to `http://127.0.0.1:11434`. The configured machine also exposes `http://192.168.130.23:11434`. No model is hard-coded; the MCP tool lists available models and requires an explicit model for generation.
 
-Known findings and cross-phase dependencies are collected in [docs/dependencies-and-blockers.md](docs/dependencies-and-blockers.md).
+The original index-integrity finding was repaired on the working copy after creating a backup; the current SQLite integrity check is clean. Known findings and cross-phase dependencies are collected in [docs/dependencies-and-blockers.md](docs/dependencies-and-blockers.md).
+External RM12 data-dictionary findings and their applicability are documented in [docs/external-rootsmagic-data-dictionary.md](docs/external-rootsmagic-data-dictionary.md).
