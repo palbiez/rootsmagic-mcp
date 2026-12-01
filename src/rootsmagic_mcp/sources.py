@@ -96,6 +96,33 @@ class SourceRepository:
             "coverage_ratio": cited / total if total else None,
         }
 
+    def person_evidence_matrix(self, person_id: int) -> list[dict[str, Any]]:
+        """Return each person event with its linked citation evidence.
+
+        The result is deliberately descriptive: an event without a citation is
+        reported as an open evidence row, while citation quality is decoded but
+        never interpreted as proof of correctness.
+        """
+        with self.database.connect() as connection:
+            events = connection.execute(
+                "SELECT * FROM EventTable WHERE OwnerType = 0 AND OwnerID = ? ORDER BY EventID",
+                (person_id,),
+            ).fetchall()
+            matrix = []
+            for event in events:
+                event_data = dict(event)
+                citations = self.event_sources(int(event["EventID"]))
+                matrix.append({
+                    "person_id": person_id,
+                    "event": event_data,
+                    "citations": [
+                        {**citation, "quality_decoded": self.decode_quality(citation.get("Quality"))}
+                        for citation in citations
+                    ],
+                    "evidence_status": "cited" if citations else "uncited",
+                })
+        return matrix
+
     def decode_quality(self, quality: str | None) -> dict[str, str | None]:
         """Decode the three-part RM citation quality code without changing it."""
         value = quality or "~~~"
