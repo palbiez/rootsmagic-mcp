@@ -83,6 +83,43 @@ class RootsMagicRepository:
             rows = connection.execute(sql, (familysearch_id,)).fetchall()
         return [self._person(row).as_dict() for row in rows]
 
+    def familysearch_link_report(self, limit: int = 100) -> dict[str, Any]:
+        """Return read-only FamilySearch cache states and orphan candidates."""
+        limit = max(1, min(limit, 500))
+        required = {"FamilySearchTable", "PersonTable", "NameTable"}
+        if not required.issubset(self.schema):
+            return {"status_counts": [], "modified_count": 0, "orphan_candidates": []}
+        with self.database.connect() as connection:
+            columns = {row[1] for row in connection.execute("PRAGMA table_info(FamilySearchTable)")}
+            status_counts = []
+            if "Status" in columns:
+                status_counts = [dict(row) for row in connection.execute(
+                    "SELECT Status, COUNT(*) AS Count FROM FamilySearchTable GROUP BY Status ORDER BY Status"
+                )]
+            modified_count = 0
+            if "Modified" in columns:
+                modified_count = connection.execute(
+                    "SELECT COUNT(*) FROM FamilySearchTable WHERE Modified = 1"
+                ).fetchone()[0]
+            orphan_candidates = []
+            orphan_count = 0
+            if "fsVersion" in columns:
+                orphan_count = connection.execute(
+                    "SELECT COUNT(*) FROM FamilySearchTable WHERE fsVersion = ''"
+                ).fetchone()[0]
+                orphan_candidates = [dict(row) for row in connection.execute(
+                    """SELECT f.rmID, f.fsID, f.fsVersion, n.Given, n.Surname
+                       FROM FamilySearchTable f
+                       LEFT JOIN NameTable n ON n.OwnerID = f.rmID AND n.IsPrimary = 1
+                       WHERE f.fsVersion = '' ORDER BY f.rmID LIMIT ?""", (limit,)
+                )]
+        return {
+            "status_counts": status_counts,
+            "modified_count": modified_count,
+            "orphan_candidate_count": orphan_count,
+            "orphan_candidates": orphan_candidates,
+        }
+
     def get_family(self, family_id: int) -> dict[str, Any] | None:
         with self.database.connect() as connection:
             family = connection.execute("SELECT * FROM FamilyTable WHERE FamilyID = ?", (family_id,)).fetchone()
