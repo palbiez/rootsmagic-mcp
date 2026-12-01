@@ -4,7 +4,7 @@ Die Untersuchung zeigt, dass `EventTable.Date` nicht als ISO-Datum gespeichert w
 
 `D.+20150627..+00000000..`
 
-`EventTable.SortDate` enthält dazu eine große 64-Bit-Sortierzahl. Der Sonderwert `9223372036854775807` wurde ebenfalls beobachtet. Die genaue interne Kodierung von ungefähren, offenen und Bereichsdaten ist noch nicht vollständig verifiziert.
+`EventTable.SortDate` enthält dazu eine große 64-Bit-Sortierzahl. Der Sonderwert `9223372036854775807` wurde ebenfalls beobachtet. Bereichsdaten werden für dieses Projekt nicht vorausgesetzt. Ungefähre Werte werden als Jahreszahl und zusätzlicher Text behandelt; sie werden nicht automatisch in ein exaktes Kalenderdatum umgewandelt. Das verifizierte exakte Muster wird konservativ erkannt; unbekannte Varianten bleiben unverändert.
 
 ## Implementierungsregeln
 
@@ -14,4 +14,6 @@ Die Untersuchung zeigt, dass `EventTable.Date` nicht als ISO-Datum gespeichert w
 - Sortierwerte nur für Reihenfolge verwenden, nicht als Kalenderdatum ausgeben.
 - Vor einer Normalisierung Tests mit exakten, ungefähren, Bereichs- und offenen Datumsangaben ergänzen.
 
-Die Phase-1-Abfragen geben Datumsfelder noch nicht als interpretierte Datumsobjekte aus. Das verhindert falsche genealogische Aussagen.
+Der MCP stellt mit `inspect_rootsmagic_date` eine konservative Inspektion bereit. Sie bewahrt den Originalwert, erkennt nur das bestätigte exakte Muster und kennzeichnet `9223372036854775807` als bekannten Leerwert-Sentinel. Unbekannte Varianten werden nicht als Kalenderdatum ausgegeben.
+
+Die Arbeitskopie bestätigt für `KH8P-FKD` den Geburtseintrag `D.+17650113..+00000000..`, entsprechend dem 13. Januar 1765. Dieses Beispiel ist als Testfall dokumentiert; die Rohkodierung bleibt maßgeblich.
