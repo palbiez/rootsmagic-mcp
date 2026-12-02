@@ -13,6 +13,7 @@ from .ollama import OllamaClient
 from .dates import inspect_date
 from .context import build_person_context
 from .prompts import build_research_prompt, prompt_metrics
+from .conclusions import validate_conclusion_structure
 
 
 def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
@@ -204,6 +205,11 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
             max_items=max_items,
         )
         return prompt_metrics(build_research_prompt(context, focus))
+
+    @mcp.tool()
+    def validate_research_conclusion(conclusion: dict) -> dict:
+        """Validate that an LLM conclusion separates facts, findings and hypotheses."""
+        return validate_conclusion_structure(conclusion)
 
     @mcp.tool()
     def get_owner_citations(owner_type: int, owner_id: int) -> list[dict]:
