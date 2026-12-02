@@ -175,3 +175,25 @@ def test_findings_have_severity_filters_and_stable_pagination(tmp_path):
     assert engine.findings(branch_root_id=1)["total"] == 3
     assert engine.findings(enabled_rules=["person.same_primary_name"])["total"] == 1
     assert engine.findings(enabled_rules=["family.missing_parent"])["items"][0]["rule_id"] == "family.missing_parent"
+
+
+def test_compact_person_context_is_bounded(tmp_path):
+    path = tmp_path / "context.rmtree"
+    make_database(path)
+    database = ReadOnlyDatabase(path)
+    from rootsmagic_mcp.context import build_person_context
+    from rootsmagic_mcp.sources import SourceRepository
+
+    context = build_person_context(
+        RootsMagicRepository(database), RelationshipRepository(database),
+        SourceRepository(database), ValidationEngine(database), 1,
+        ancestor_depth=99, descendant_depth=99, max_items=1,
+    )
+    assert context["found"] is True
+    assert context["person"]["display_name"] == "Philipp Albiez"
+    assert len(context["children"]) <= 1
+    assert context["limits"] == {"ancestor_depth": 20, "descendant_depth": 20, "max_items": 1}
+    assert build_person_context(
+        RootsMagicRepository(database), RelationshipRepository(database),
+        SourceRepository(database), ValidationEngine(database), 999,
+    )["found"] is False
