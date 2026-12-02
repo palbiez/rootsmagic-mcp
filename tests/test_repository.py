@@ -209,3 +209,16 @@ def test_research_prompt_separates_context_and_instructions():
     metrics = prompt_metrics(prompt)
     assert metrics["characters"] == len(prompt["system"]) + len(prompt["user"])
     assert metrics["approximate_tokens"] >= 1
+
+
+def test_conclusion_quality_requires_separate_sections():
+    from rootsmagic_mcp.conclusions import validate_conclusion_structure
+
+    valid = validate_conclusion_structure({
+        "facts": ["F1"], "findings": [], "hypotheses": ["H1"], "references": ["E1"],
+    })
+    assert valid["status"] == "acceptable"
+    assert valid["truth_evaluation"] == "not_performed"
+    invalid = validate_conclusion_structure({"facts": "not-a-list"})
+    assert invalid["status"] == "needs_review"
+    assert "hypotheses" in invalid["missing_sections"]
