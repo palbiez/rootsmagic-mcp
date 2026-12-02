@@ -11,6 +11,7 @@ from .sources import SourceRepository
 from .validation import ValidationEngine
 from .ollama import OllamaClient
 from .dates import inspect_date
+from .context import build_person_context
 
 
 def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
@@ -153,6 +154,21 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
     def get_person_research_hypotheses(person_id: int) -> list[dict]:
         """Return deterministic, reviewable research prompts from evidence gaps."""
         return sources.person_research_hypotheses(person_id)
+
+    @mcp.tool()
+    def get_compact_person_context(
+        person_id: int,
+        ancestor_depth: int = 2,
+        descendant_depth: int = 1,
+        max_items: int = 25,
+    ) -> dict:
+        """Return a bounded local research context without loading the full tree."""
+        return build_person_context(
+            repository, relationships, sources, validation, person_id,
+            ancestor_depth=ancestor_depth,
+            descendant_depth=descendant_depth,
+            max_items=max_items,
+        )
 
     @mcp.tool()
     def get_owner_citations(owner_type: int, owner_id: int) -> list[dict]:
