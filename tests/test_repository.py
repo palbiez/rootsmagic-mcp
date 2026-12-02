@@ -20,6 +20,7 @@ def make_database(path):
         CREATE TABLE FamilySearchTable (LinkID INTEGER PRIMARY KEY, rmID INTEGER, fsID TEXT,
           Modified INTEGER, fsVersion TEXT, Status INTEGER, TreeID TEXT);
         CREATE TABLE SourceTable (SourceID INTEGER PRIMARY KEY, Name TEXT);
+        CREATE TABLE SourceTemplateTable (TemplateID INTEGER PRIMARY KEY, Name TEXT, FieldDefs BLOB);
         CREATE TABLE CitationTable (CitationID INTEGER PRIMARY KEY, SourceID INTEGER, CitationName TEXT);
         CREATE TABLE CitationLinkTable (LinkID INTEGER PRIMARY KEY, CitationID INTEGER,
           OwnerType INTEGER, OwnerID INTEGER, Quality TEXT);
@@ -30,6 +31,10 @@ def make_database(path):
     connection.execute("INSERT INTO NameTable VALUES (1, 1, 'Albiez', 'Philipp', 'Philipp Albiez', 1)")
     connection.execute("INSERT INTO FamilySearchTable VALUES (1, 1, 'FS-1', 1, '', 4, '')")
     connection.execute("INSERT INTO SourceTable VALUES (1, 'Testquelle')")
+    connection.execute("INSERT INTO SourceTemplateTable VALUES (?, ?, ?)",
+                       (101, "Ancestry Record", sqlite3.Binary(
+                           b"<Root><Fields><Field><FieldName>Title</FieldName><DisplayName>Title</DisplayName>"
+                           b"<Type>Text</Type><VendorExtension>x</VendorExtension></Field></Fields></Root>")))
     connection.execute("INSERT INTO CitationTable VALUES (1, 1, 'Zitat 1')")
     connection.execute("INSERT INTO CitationLinkTable VALUES (1, 1, 0, 1, 'PDO')")
     connection.execute("INSERT INTO EventTable VALUES (1, 1, 0, 1)")
@@ -112,6 +117,17 @@ def test_source_field_roundtrip_and_conservative_date_parser(tmp_path):
     assert parsed["date"] == "2015-06-27"
     assert parsed["sort_date_is_blank_sentinel"] is True
     assert inspect_date("unknown-rootsmagic-code")["kind"] == "unknown"
+    database_path = tmp_path / "template.rmtree"
+    make_database(database_path)
+    from rootsmagic_mcp.sources import SourceRepository
+    sources = SourceRepository(ReadOnlyDatabase(database_path))
+    template_fields = sources.source_template_fields(101)
+    assert template_fields[0]["FieldName"] == "Title"
+    assert template_fields[0]["unknown_elements"] == {"VendorExtension": "x"}
+    assert SourceRepository.encode_template_field_defs(template_fields) == (
+        b"<Root><Fields><Field><FieldName>Title</FieldName><DisplayName>Title</DisplayName>"
+        b"<Type>Text</Type><VendorExtension>x</VendorExtension></Field></Fields></Root>"
+    )
 
 
 def test_paths_collapses_and_cycles(tmp_path):
