@@ -22,4 +22,15 @@ Die read-only-Funktion `get_person_evidence_matrix` liefert für jede Ereignis-T
 8. Bei Fehlern wird zurückgerollt; die Sicherung bleibt zur manuellen Wiederherstellung erhalten.
 9. RootsMagic muss die geänderte Kopie öffnen und fachlich prüfen, bevor eine Funktion als stabil gilt.
 
+## Vorschlags- und Freigabeprotokoll
+
+`ProposalStore` liegt in einer separaten SQLite-Datei und verändert die RootsMagic-Datei nicht. Für jeden
+Vorschlag sind Vorher-/Nachher-Werte, Begründung und Status gespeichert. Die Funktionen `get`, `validate`, `approve`
+und `reject` unterstützen die Vorschau und eine unabhängige Entscheidung; `proposal_audit` protokolliert Aktion,
+Begründung und UTC-Zeitpunkt. `export` erzeugt eine JSON-Prüfliste für die manuelle RM12-Kontrolle. Vorschläge mit
+`entity_type=familysearch` können für eine getrennte Warteschlange gefiltert werden.
+
+Die fachliche RM12-Prüfung und eine konkrete Schreibfreigabe bleiben erforderlich. Namen müssen zusätzlich zu
+FamilySearch-IDs dokumentiert werden, da RM12 nicht nach diesen IDs sucht.
+
 Der aktuelle `WriteExecutor` unterstützt zunächst nur Ortsnormalisierungen und ist noch nicht als MCP-Tool freigegeben. Das Anlegen fehlender Quellenverknüpfungen benötigt zusätzliche Regeln gegen doppelte Zitate und wird erst nach der Quellen-/Zitat-Analyse freigeschaltet.
