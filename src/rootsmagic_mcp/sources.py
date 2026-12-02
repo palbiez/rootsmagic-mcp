@@ -23,6 +23,13 @@ class SourceRepository:
             row = connection.execute(sql, (citation_id,)).fetchone()
         return dict(row) if row else None
 
+    def get_source_template(self, template_id: int) -> dict[str, Any] | None:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM SourceTemplateTable WHERE TemplateID = ?", (template_id,)
+            ).fetchone()
+        return dict(row) if row else None
+
     @staticmethod
     def decode_fields(payload: bytes | bytearray | memoryview | None) -> list[dict[str, str]]:
         """Decode the observed RootsMagic Source/Citation XML field payload."""
@@ -51,6 +58,44 @@ class SourceRepository:
             ElementTree.SubElement(field, "Name").text = item["name"]
             ElementTree.SubElement(field, "Value").text = item["value"]
         return ElementTree.tostring(root, encoding="utf-8", short_empty_elements=False)
+
+    @staticmethod
+    def decode_template_field_defs(payload: bytes | bytearray | memoryview | None) -> list[dict[str, Any]]:
+        """Decode observed SourceTemplateTable.FieldDefs while preserving unknown elements."""
+        if not payload:
+            return []
+        root = ElementTree.fromstring(bytes(payload))
+        fields = root.find("Fields")
+        if fields is None:
+            raise ValueError("Unsupported RootsMagic FieldDefs payload: missing Fields element")
+        result = []
+        for field in fields.findall("Field"):
+            values = {child.tag: child.text or "" for child in list(field)}
+            values["unknown_elements"] = {
+                child.tag: child.text or "" for child in list(field)
+                if child.tag not in {"FieldName", "DisplayName", "Type", "Hint", "LongHint", "CitationField"}
+            }
+            result.append(values)
+        return result
+
+    @staticmethod
+    def encode_template_field_defs(fields: list[dict[str, Any]]) -> bytes:
+        """Encode FieldDefs in observed XML form for lossless known-field tests."""
+        root = ElementTree.Element("Root")
+        container = ElementTree.SubElement(root, "Fields")
+        known = ("FieldName", "DisplayName", "Type", "Hint", "LongHint", "CitationField")
+        for item in fields:
+            field = ElementTree.SubElement(container, "Field")
+            for name in known:
+                if name in item:
+                    ElementTree.SubElement(field, name).text = str(item[name])
+            for name, value in item.get("unknown_elements", {}).items():
+                ElementTree.SubElement(field, name).text = str(value)
+        return ElementTree.tostring(root, encoding="utf-8", short_empty_elements=False)
+
+    def source_template_fields(self, template_id: int) -> list[dict[str, Any]]:
+        row = self.get_source_template(template_id)
+        return self.decode_template_field_defs(row["FieldDefs"] if row else None)
 
     def source_fields(self, source_id: int) -> list[dict[str, str]]:
         row = self.get_source(source_id)
