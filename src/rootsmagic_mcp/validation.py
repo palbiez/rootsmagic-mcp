@@ -44,6 +44,7 @@ class ValidationEngine:
         category: str | None = None,
         person_id: int | None = None,
         branch_root_id: int | None = None,
+        enabled_rules: list[str] | None = None,
     ) -> dict[str, Any]:
         """Return deterministic findings with stable filtering and pagination."""
         allowed_severities = {"error", "review", "info"}
@@ -52,6 +53,9 @@ class ValidationEngine:
         limit = max(1, min(limit, 500))
         offset = max(0, offset)
         items = self._build_findings()
+        if enabled_rules is not None:
+            enabled = set(enabled_rules)
+            items = [item for item in items if item["rule_id"] in enabled]
         if severity:
             items = [item for item in items if item["severity"] == severity]
         if category:
@@ -78,6 +82,7 @@ class ValidationEngine:
                 "category": category,
                 "person_id": person_id,
                 "branch_root_id": branch_root_id,
+                "enabled_rules": enabled_rules,
             },
         }
 
@@ -87,6 +92,7 @@ class ValidationEngine:
             child_id = int(conflict["ChildID"])
             findings.append({
                 "finding_id": f"relationship:{conflict['FamilyID']}:{child_id}",
+                "rule_id": "relationship.cycle",
                 "severity": "error",
                 "category": "relationship",
                 "title": "Zyklische Eltern-Kind-Beziehung",
@@ -98,6 +104,7 @@ class ValidationEngine:
             person_ids = [int(value) for value in str(duplicate["PersonIDs"]).split(",")]
             findings.append({
                 "finding_id": f"duplicate_name:{duplicate['Surname']}:{duplicate['Given']}",
+                "rule_id": "person.same_primary_name",
                 "severity": "review",
                 "category": "duplicate_name",
                 "title": "Mögliche Personendubletten",
@@ -117,6 +124,7 @@ class ValidationEngine:
             child_id = int(row["ChildID"])
             findings.append({
                 "finding_id": f"incomplete_parent:{row['FamilyID']}:{child_id}",
+                "rule_id": "family.missing_parent",
                 "severity": "info",
                 "category": "completeness",
                 "title": "Unvollständige Elternangabe",
