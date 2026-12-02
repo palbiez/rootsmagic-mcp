@@ -130,3 +130,30 @@ def test_paths_collapses_and_cycles(tmp_path):
     assert relationships.relationship_path(1, 4)["connected"] is True
     assert any(item["person_id"] == 4 for item in relationships.ancestor_collapses(1))
     assert relationships.relationship_cycles(1)
+
+
+def test_findings_have_severity_filters_and_stable_pagination(tmp_path):
+    path = tmp_path / "findings.rmtree"
+    make_database(path)
+    connection = sqlite3.connect(path)
+    connection.executemany("INSERT INTO PersonTable(PersonID, UniqueID) VALUES (?, ?)",
+                           [(2, "U2"), (3, "U3")])
+    connection.executemany("INSERT INTO NameTable(NameID, OwnerID, Surname, Given, Display, IsPrimary) VALUES (?, ?, ?, ?, ?, 1)",
+                           [(2, 2, "Albiez", "Philipp", "Philipp Albiez"),
+                            (3, 3, "Schmidt", "Anna", "Anna Schmidt")])
+    connection.execute("INSERT INTO FamilyTable VALUES (2, 1, NULL)")
+    connection.execute("INSERT INTO ChildTable VALUES (2, 2, 2, 0, 0, 0)")
+    connection.execute("INSERT INTO FamilyTable VALUES (3, 2, 1)")
+    connection.execute("INSERT INTO ChildTable VALUES (3, 1, 3, 0, 0, 0)")
+    connection.commit()
+    connection.close()
+    engine = ValidationEngine(ReadOnlyDatabase(path))
+    report = engine.findings(limit=1)
+    assert report["total"] == 3
+    assert report["has_more"] is True
+    assert report["items"][0]["severity"] == "error"
+    assert {item["severity"] for item in engine.findings()["items"]} == {"error", "review", "info"}
+    assert engine.findings(severity="info")["items"][0]["category"] == "completeness"
+    assert engine.findings(category="duplicate_name")["total"] == 1
+    assert engine.findings(person_id=2)["total"] == 3
+    assert engine.findings(branch_root_id=1)["total"] == 3
