@@ -170,6 +170,25 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return validation.report()
 
     @mcp.tool()
+    def get_findings(
+        limit: int = 50,
+        offset: int = 0,
+        severity: str | None = None,
+        category: str | None = None,
+        person_id: int | None = None,
+        branch_root_id: int | None = None,
+    ) -> dict:
+        """Return stable, paginated validation findings with optional filters."""
+        return validation.findings(
+            limit=limit,
+            offset=offset,
+            severity=severity,
+            category=category,
+            person_id=person_id,
+            branch_root_id=branch_root_id,
+        )
+
+    @mcp.tool()
     def list_ollama_models() -> list[str]:
         """List models exposed by the configured Ollama endpoint."""
         if ollama is None:
