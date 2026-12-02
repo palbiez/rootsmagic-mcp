@@ -19,6 +19,10 @@ class ProposalStore:
                 proposal_id INTEGER PRIMARY KEY, entity_type TEXT NOT NULL,
                 entity_id TEXT NOT NULL, before_json TEXT NOT NULL, after_json TEXT NOT NULL,
                 reason TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            connection.execute("""CREATE TABLE IF NOT EXISTS proposal_audit (
+                audit_id INTEGER PRIMARY KEY, proposal_id INTEGER NOT NULL,
+                action TEXT NOT NULL, note TEXT NOT NULL, created_at TEXT NOT NULL,
+                FOREIGN KEY(proposal_id) REFERENCES proposals(proposal_id))""")
 
     def create(self, entity_type: str, entity_id: str, before: dict[str, Any],
                after: dict[str, Any], reason: str) -> int:
@@ -31,12 +35,102 @@ class ProposalStore:
             )
             return int(cursor.lastrowid)
 
-    def list_pending(self) -> list[dict[str, Any]]:
+    def list_pending(self, entity_type: str | None = None) -> list[dict[str, Any]]:
         with sqlite3.connect(self.path) as connection:
             connection.row_factory = sqlite3.Row
-            return [dict(row) for row in connection.execute(
-                "SELECT * FROM proposals WHERE status = 'pending' ORDER BY proposal_id"
-            )]
+            query = "SELECT * FROM proposals WHERE status = 'pending'"
+            params: tuple[str, ...] = ()
+            if entity_type is not None:
+                query += " AND entity_type = ?"
+                params = (entity_type,)
+            query += " ORDER BY proposal_id"
+            return [dict(row) for row in connection.execute(query, params)]
+
+    def get(self, proposal_id: int) -> dict[str, Any]:
+        """Return one proposal with decoded before/after values."""
+        with sqlite3.connect(self.path) as connection:
+            connection.row_factory = sqlite3.Row
+            row = connection.execute(
+                "SELECT * FROM proposals WHERE proposal_id = ?", (proposal_id,)
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"Unknown proposal: {proposal_id}")
+        result = dict(row)
+        result["before"] = json.loads(result.pop("before_json"))
+        result["after"] = json.loads(result.pop("after_json"))
+        result["changed_fields"] = sorted(
+            key for key in set(result["before"]) | set(result["after"])
+            if result["before"].get(key) != result["after"].get(key)
+        )
+        return result
+
+    def validate(self, proposal_id: int) -> dict[str, Any]:
+        """Validate proposal structure without touching the RootsMagic DB."""
+        proposal = self.get(proposal_id)
+        errors: list[str] = []
+        if not proposal["entity_type"].strip():
+            errors.append("entity_type is empty")
+        if not proposal["entity_id"].strip():
+            errors.append("entity_id is empty")
+        if not proposal["reason"].strip():
+            errors.append("reason is empty")
+        if not proposal["changed_fields"]:
+            errors.append("before and after are identical")
+        return {"proposal_id": proposal_id, "valid": not errors, "errors": errors,
+                "changed_fields": proposal["changed_fields"], "status": proposal["status"]}
+
+    def _transition(self, proposal_id: int, status: str, action: str, note: str) -> dict[str, Any]:
+        if status not in {"approved", "rejected"}:
+            raise ValueError(f"Unsupported proposal status: {status}")
+        proposal = self.get(proposal_id)
+        if proposal["status"] != "pending":
+            raise ValueError(f"Proposal is already {proposal['status']}")
+        with sqlite3.connect(self.path) as connection:
+            now = datetime.now(timezone.utc).isoformat()
+            connection.execute("UPDATE proposals SET status = ? WHERE proposal_id = ?", (status, proposal_id))
+            connection.execute(
+                "INSERT INTO proposal_audit(proposal_id,action,note,created_at) VALUES (?,?,?,?)",
+                (proposal_id, action, note, now),
+            )
+        return self.get(proposal_id)
+
+    def approve(self, proposal_id: int, note: str) -> dict[str, Any]:
+        """Record independent approval; this does not write the RootsMagic DB."""
+        if not note.strip():
+            raise ValueError("An approval note is required")
+        validation = self.validate(proposal_id)
+        if not validation["valid"]:
+            raise ValueError("Invalid proposal: " + "; ".join(validation["errors"]))
+        return self._transition(proposal_id, "approved", "approved", note)
+
+    def reject(self, proposal_id: int, note: str) -> dict[str, Any]:
+        if not note.strip():
+            raise ValueError("A rejection note is required")
+        return self._transition(proposal_id, "rejected", "rejected", note)
+
+    def export(self, destination: str | Path, *, status: str | None = None) -> int:
+        """Export proposals for manual RM12 review; never imports or applies them."""
+        query = "SELECT * FROM proposals"
+        params: tuple[str, ...] = ()
+        if status is not None:
+            query += " WHERE status = ?"
+            params = (status,)
+        query += " ORDER BY proposal_id"
+        with sqlite3.connect(self.path) as connection:
+            connection.row_factory = sqlite3.Row
+            rows = [dict(row) for row in connection.execute(query, params)]
+        payload = []
+        for row in rows:
+            payload.append({
+                "proposal_id": row["proposal_id"], "entity_type": row["entity_type"],
+                "entity_id": row["entity_id"], "before": json.loads(row["before_json"]),
+                "after": json.loads(row["after_json"]), "reason": row["reason"],
+                "status": row["status"], "created_at": row["created_at"],
+            })
+        destination = Path(destination).expanduser().resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return len(payload)
 
 
 class WriteAuthorizationError(PermissionError):
