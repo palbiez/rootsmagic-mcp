@@ -1,6 +1,28 @@
 import sqlite3
 
-from rootsmagic_mcp.changes import WriteAuthorizationError, WriteExecutor
+from rootsmagic_mcp.changes import ProposalStore, WriteAuthorizationError, WriteExecutor
+
+
+def test_proposal_preview_validation_and_manual_export(tmp_path):
+    store = ProposalStore(tmp_path / "proposals.sqlite")
+    proposal_id = store.create("place", "1", {"name": "Berlin"},
+                               {"name": "Berlin, Deutschland"}, "Normalisierung prüfen")
+    preview = store.get(proposal_id)
+    assert preview["changed_fields"] == ["name"]
+    assert store.validate(proposal_id)["valid"]
+    assert store.approve(proposal_id, "Von Philipp nach RM12-Prüfung freigegeben")["status"] == "approved"
+    export = tmp_path / "review.json"
+    assert store.export(export, status="approved") == 1
+    assert "Berlin, Deutschland" in export.read_text(encoding="utf-8")
+
+
+def test_pending_proposals_can_be_filtered_for_familysearch_queue(tmp_path):
+    store = ProposalStore(tmp_path / "proposals.sqlite")
+    store.create("familysearch", "KH8P-FKD", {"status": "old"},
+                 {"status": "review"}, "RM12-Prüfung")
+    store.create("place", "1", {"name": "Berlin"},
+                 {"name": "Berlin, Deutschland"}, "Ortsprüfung")
+    assert [row["entity_id"] for row in store.list_pending("familysearch")] == ["KH8P-FKD"]
 
 
 def test_write_executor_requires_explicit_approval(tmp_path):
