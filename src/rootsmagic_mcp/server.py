@@ -182,6 +182,7 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         category: str | None = None,
         person_id: int | None = None,
         branch_root_id: int | None = None,
+        enabled_rules: list[str] | None = None,
     ) -> dict:
         """Return stable, paginated validation findings with optional filters."""
         return validation.findings(
@@ -191,6 +192,7 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
             category=category,
             person_id=person_id,
             branch_root_id=branch_root_id,
+            enabled_rules=enabled_rules,
         )
 
     @mcp.tool()
