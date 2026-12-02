@@ -8,6 +8,6 @@ Jeder Befund enthält eine stabile `finding_id`, `severity`, `category`, eine ve
 - `review`: prüfbedürftiger Hinweis, zum Beispiel gleiche primäre Namen bei mehreren Personen.
 - `info`: dokumentierte Unvollständigkeit ohne automatische Fehlerbehauptung, zum Beispiel nur ein hinterlegtes Elternteil.
 
-Die Abfrage unterstützt `limit`, `offset`, `severity`, `category`, `person_id` und `branch_root_id`. Die Sortierung ist stabil nach Schweregrad, Kategorie und `finding_id`; dadurch bleiben Seiten bei unverändertem Datenbestand reproduzierbar.
+Die Abfrage unterstützt `limit`, `offset`, `severity`, `category`, `person_id`, `branch_root_id` und `enabled_rules`. Aktuelle Regel-IDs sind `relationship.cycle`, `person.same_primary_name` und `family.missing_parent`. Die Sortierung ist stabil nach Schweregrad, Kategorie und `finding_id`; dadurch bleiben Seiten bei unverändertem Datenbestand reproduzierbar.
 
 Die Fälle aus PHI-138 werden damit bewusst nicht pauschal als Hard Error behandelt: mehrere Eltern, Scheidungen, mehrere Partnerschaften oder nur ein Elternteil sind zunächst Kontext-/Quellenbefunde. Automatische FamilySearch-Merges sind nicht Bestandteil dieser read-only-Prüfung.
