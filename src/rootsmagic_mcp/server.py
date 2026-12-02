@@ -110,6 +110,11 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return sources.get_citation(citation_id)
 
     @mcp.tool()
+    def get_source_template_fields(template_id: int) -> list[dict]:
+        """Decode observed SourceTemplateTable.FieldDefs XML."""
+        return sources.source_template_fields(template_id)
+
+    @mcp.tool()
     def get_source_fields(source_id: int) -> list[dict]:
         """Decode observed XML fields from a source without modifying them."""
         return sources.source_fields(source_id)
