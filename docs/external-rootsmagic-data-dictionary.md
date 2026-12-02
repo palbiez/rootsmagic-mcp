@@ -53,13 +53,13 @@ Die offizielle FamilySearch-Dokumentation beschreibt für denselben Zweck Ressou
 ## Neue Prüfungen für das Projekt
 
 1. Beziehung-Fixtures mit den vom Nutzer genannten Personenkennungen prüfen und die erwarteten `ChildTable`-Kanten dokumentieren.
-2. Tests für die bekannten `RelFather`-/`RelMother`-Werte ergänzen; Bereichsdaten und vollständige `FieldDefs`-/`DataRec`-Dekodierung bleiben spätere Erweiterungen.
+2. Tests für die bekannten `RelFather`-/`RelMother`-Werte ergänzen; `SourceTemplateTable.FieldDefs` ist inzwischen separat dekodierbar. Bereichsdaten und unbekannte `DataRec`-/Payload-Formate bleiben spätere Erweiterungen.
 3. Für `CitationLinkTable` eine polymorphe Owner-Auflösung und Duplikatprüfung implementieren.
 4. Einen read-only-Bericht für verwaiste FamilySearch-Verknüpfungen verwenden: `fsVersion=''` als Kandidat, nicht als automatische Löschentscheidung. Die Arbeitskopie enthält 13.743 solche Kandidaten bei 14.442 FamilySearch-Zeilen; die ungewöhnlich hohe Quote verlangt eine Stichprobenprüfung.
 5. `Modified`, `fsVersion` und `Status` nur lesend auswerten; Änderungen weiterhin RootsMagic überlassen.
 6. Beim Schreiben von Orten alle referenzierenden Linktabellen und einen Vorher-/Nachher-Bericht berücksichtigen.
 
-Die echte Kopie bestätigt das beobachtete XML-Format zusätzlich: Alle 4 Quellenfelder und alle 4 Citation-Felder wurden dekodiert; die erneute Kodierung war bytegenau identisch. Das gilt nur für `SourceTable.Fields` und `CitationTable.Fields`, nicht automatisch für `FieldDefs` oder Payload-Spalten.
+Die echte Kopie bestätigt das beobachtete XML-Format zusätzlich: Alle 4 Quellenfelder und alle 4 Citation-Felder wurden dekodiert; die erneute Kodierung war bytegenau identisch. `SourceTemplateTable.FieldDefs` wird als eigenes XML-Format mit bekannten und unbekannten Feldknoten dekodiert. In der geprüften Kopie enthält `PayloadTable` keine Zeilen; eine allgemeine Payload-`DataRec`-Interpretation ist daher weiterhin nicht bestätigt.
 
 ## Nicht ungeprüft übernehmen
 
