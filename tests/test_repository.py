@@ -173,3 +173,5 @@ def test_findings_have_severity_filters_and_stable_pagination(tmp_path):
     assert engine.findings(category="duplicate_name")["total"] == 1
     assert engine.findings(person_id=2)["total"] == 3
     assert engine.findings(branch_root_id=1)["total"] == 3
+    assert engine.findings(enabled_rules=["person.same_primary_name"])["total"] == 1
+    assert engine.findings(enabled_rules=["family.missing_parent"])["items"][0]["rule_id"] == "family.missing_parent"
