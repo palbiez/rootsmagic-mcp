@@ -12,7 +12,7 @@ from .validation import ValidationEngine
 from .ollama import OllamaClient
 from .dates import inspect_date
 from .context import build_person_context
-from .prompts import build_research_prompt
+from .prompts import build_research_prompt, prompt_metrics
 
 
 def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
@@ -187,6 +187,23 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
             max_items=max_items,
         )
         return build_research_prompt(context, focus)
+
+    @mcp.tool()
+    def estimate_person_prompt_size(
+        person_id: int,
+        focus: str = "Quellen und Beziehungen prüfen",
+        ancestor_depth: int = 2,
+        descendant_depth: int = 1,
+        max_items: int = 25,
+    ) -> dict:
+        """Estimate the bounded research prompt size before model execution."""
+        context = build_person_context(
+            repository, relationships, sources, validation, person_id,
+            ancestor_depth=ancestor_depth,
+            descendant_depth=descendant_depth,
+            max_items=max_items,
+        )
+        return prompt_metrics(build_research_prompt(context, focus))
 
     @mcp.tool()
     def get_owner_citations(owner_type: int, owner_id: int) -> list[dict]:
