@@ -200,9 +200,12 @@ def test_compact_person_context_is_bounded(tmp_path):
 
 
 def test_research_prompt_separates_context_and_instructions():
-    from rootsmagic_mcp.prompts import build_research_prompt
+    from rootsmagic_mcp.prompts import build_research_prompt, prompt_metrics
 
     prompt = build_research_prompt({"person_id": 1, "found": True}, "Nur Quellen prüfen")
     assert "Erfinde keine Personen" in prompt["system"]
     assert "Nur Quellen prüfen" in prompt["user"]
     assert '"person_id":1' in prompt["user"]
+    metrics = prompt_metrics(prompt)
+    assert metrics["characters"] == len(prompt["system"]) + len(prompt["user"])
+    assert metrics["approximate_tokens"] >= 1
