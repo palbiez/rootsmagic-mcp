@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from difflib import SequenceMatcher
+import re
+import unicodedata
 from typing import Any
 
 from .database.connection import ReadOnlyDatabase
@@ -71,6 +75,120 @@ class RootsMagicRepository:
         with self.database.connect() as connection:
             rows = connection.execute(sql, (pattern, pattern, pattern, limit)).fetchall()
         return [self._person(row).as_dict() for row in rows]
+
+    @staticmethod
+    def _normalize_place_name(value: str) -> str:
+        decomposed = unicodedata.normalize("NFKD", value.casefold())
+        without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+        return re.sub(r"[^a-z0-9]+", "", without_marks)
+
+    def find_similar_event_places(
+        self,
+        min_similarity: float = 0.80,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        """Find distinct person-event places with similar, non-identical names.
+
+        This is a read-only candidate finder. It does not decide that two places are
+        equivalent and it does not change place records or events.
+        """
+        min_similarity = max(0.50, min(0.99, float(min_similarity)))
+        limit = max(1, min(int(limit), 500))
+        required = {"EventTable", "PlaceTable", "NameTable"}
+        if not required.issubset(self.schema):
+            return {
+                "scope": "person_event_places",
+                "min_similarity": min_similarity,
+                "total_pairs": 0,
+                "pairs": [],
+                "status": "required_tables_missing",
+            }
+        with self.database.connect() as connection:
+            rows = connection.execute(
+                """SELECT e.EventID, e.EventType, e.OwnerID, e.PlaceID,
+                          p.Name AS PlaceName, n.Given, n.Surname
+                   FROM EventTable e
+                   JOIN PlaceTable p ON p.PlaceID = e.PlaceID
+                   LEFT JOIN NameTable n ON n.OwnerID = e.OwnerID AND n.IsPrimary = 1
+                   WHERE e.OwnerType = 0
+                     AND e.PlaceID IS NOT NULL
+                     AND p.Name IS NOT NULL AND TRIM(p.Name) <> ''
+                   ORDER BY e.PlaceID, e.EventID"""
+            ).fetchall()
+
+        places: dict[int, dict[str, Any]] = {}
+        for row in rows:
+            place_id = int(row["PlaceID"])
+            place = places.setdefault(
+                place_id,
+                {
+                    "place_id": place_id,
+                    "name": row["PlaceName"],
+                    "normalized_name": self._normalize_place_name(row["PlaceName"]),
+                    "events": [],
+                },
+            )
+            person_name = " ".join(
+                part for part in (row["Given"], row["Surname"]) if part
+            ).strip()
+            place["events"].append(
+                {
+                    "event_id": row["EventID"],
+                    "event_type": row["EventType"],
+                    "person_id": row["OwnerID"],
+                    "person_name": person_name,
+                }
+            )
+
+        candidates: list[dict[str, Any]] = []
+        buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for place in places.values():
+            if len(place["normalized_name"]) >= 3:
+                buckets[place["normalized_name"][:3]].append(place)
+        for bucket in buckets.values():
+            bucket.sort(key=lambda place: len(place["normalized_name"]))
+            for index, left in enumerate(bucket):
+                left_length = len(left["normalized_name"])
+                max_length_delta = max(2, int(left_length * 0.25))
+                for right in bucket[index + 1:]:
+                    right_length = len(right["normalized_name"])
+                    if right_length - left_length > max_length_delta:
+                        break
+                    if left["normalized_name"] == right["normalized_name"]:
+                        continue
+                    similarity = SequenceMatcher(
+                        None, left["normalized_name"], right["normalized_name"]
+                    ).ratio()
+                    if similarity < min_similarity:
+                        continue
+                    examples = []
+                    for side, place in (("a", left), ("b", right)):
+                        for event in place["events"][:5]:
+                            examples.append({"side": side, **event})
+                    candidates.append(
+                        {
+                            "place_a": {
+                                "place_id": left["place_id"],
+                                "name": left["name"],
+                            },
+                            "place_b": {
+                                "place_id": right["place_id"],
+                                "name": right["name"],
+                            },
+                            "similarity": round(similarity, 4),
+                            "event_count": len(left["events"]) + len(right["events"]),
+                            "examples": examples,
+                        }
+                    )
+        candidates.sort(key=lambda item: (-item["similarity"], item["place_a"]["name"], item["place_b"]["name"]))
+        return {
+            "scope": "person_event_places",
+            "min_similarity": min_similarity,
+            "total_pairs": len(candidates),
+            "pairs": candidates[:limit],
+            "has_more": len(candidates) > limit,
+            "status": "candidate_review_required",
+        }
 
     def get_person_by_familysearch_id(self, familysearch_id: str) -> list[dict[str, Any]]:
         if "FamilySearchTable" not in self.schema:
