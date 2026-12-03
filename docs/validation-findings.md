@@ -1,13 +1,17 @@
-# Validierungsbefunde
+# Validation findings
 
-`get_findings` liefert eine read-only, deterministische und paginierte Sicht auf die aktuellen Prüfungen.
+`get_findings` provides a read-only, deterministic, paginated view of current checks.
 
-Jeder Befund enthält eine stabile `finding_id`, `severity`, `category`, eine verständliche Meldung, betroffene `person_ids` und `reference_ids`. Unterstützte Schweregrade sind:
+Every finding contains a stable `finding_id`, `severity`, `category`, a readable message, affected `person_ids`, and
+`reference_ids`. Supported severities are:
 
-- `error`: verifizierter struktureller Konflikt, zum Beispiel eine zyklische Eltern-Kind-Beziehung.
-- `review`: prüfbedürftiger Hinweis, zum Beispiel gleiche primäre Namen bei mehreren Personen.
-- `info`: dokumentierte Unvollständigkeit ohne automatische Fehlerbehauptung, zum Beispiel nur ein hinterlegtes Elternteil.
+- `error`: a verified structural conflict, such as a relationship cycle.
+- `review`: a condition requiring review, such as identical primary names.
+- `info`: documented incompleteness without an automatic error claim, such as only one recorded parent.
 
-Die Abfrage unterstützt `limit`, `offset`, `severity`, `category`, `person_id`, `branch_root_id` und `enabled_rules`. Aktuelle Regel-IDs sind `relationship.cycle`, `person.same_primary_name` und `family.missing_parent`. Die Sortierung ist stabil nach Schweregrad, Kategorie und `finding_id`; dadurch bleiben Seiten bei unverändertem Datenbestand reproduzierbar.
+The query supports `limit`, `offset`, `severity`, `category`, `person_id`, `branch_root_id`, and `enabled_rules`.
+Current rule IDs are `relationship.cycle`, `person.same_primary_name`, and `family.missing_parent`. Sorting is stable
+by severity, category, and `finding_id`, so pages remain reproducible while the data is unchanged.
 
-Die Fälle aus PHI-138 werden damit bewusst nicht pauschal als Hard Error behandelt: mehrere Eltern, Scheidungen, mehrere Partnerschaften oder nur ein Elternteil sind zunächst Kontext-/Quellenbefunde. Automatische FamilySearch-Merges sind nicht Bestandteil dieser read-only-Prüfung.
+Multiple parents, divorces, multiple partnerships, or one recorded parent are deliberately contextual findings rather
+than automatic hard errors. Automatic FamilySearch merges are outside this read-only check.
