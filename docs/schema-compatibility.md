@@ -1,13 +1,17 @@
-# Schema-Kompatibilität
+# Schema compatibility
 
-Der Phase-1-Adapter akzeptiert eine Datei nur, wenn die verifizierten Kern-Tabellen `PersonTable`, `NameTable`, `FamilyTable` und `ChildTable` vorhanden sind. Der Fingerprint wird über die sortierte Tabellen-/Spaltenstruktur gebildet.
+The Phase 1 adapter accepts a file only when the verified core tables `PersonTable`, `NameTable`, `FamilyTable`, and
+`ChildTable` are present. The fingerprint is calculated from the sorted table and column structure.
 
-Das ist eine Mindestprüfung, keine Behauptung vollständiger RootsMagic-12-Kompatibilität. Für produktive Nutzung müssen zusätzlich optionale Tabellen und ihre Spalten vor jeder Abfrage geprüft werden.
+This is a minimum check, not a claim of complete RootsMagic 12 compatibility. Optional tables and columns must be
+checked before every feature that depends on them.
 
-## Aktueller Befund
+## Current findings
 
-- Die bereitgestellte Datei erfüllt die Kernprüfung.
-- Die vollständige Tabellen- und Spaltenliste ist in [database-schema.md](./database-schema.md) und [rootsmagic12.schema.json](../schemas/rootsmagic12.schema.json) dokumentiert.
-- Es bestehen keine deklarativen Foreign Keys.
-- Die `RMNOCASE`-Kollation ist erforderlich.
-- Die ursprüngliche Kopie enthielt inkonsistente Namensindizes. Diese wurden auf der Arbeitskopie neu aufgebaut; der anschließende SQLite-Integritätscheck liefert `ok`. Das bestätigt die SQLite-Struktur, ersetzt aber nicht die Prüfung in RootsMagic.
+- The supplied working copy passes the core check.
+- The complete table and column inventory is documented in [database-schema.md](./database-schema.md) and
+  [rootsmagic12.schema.json](../schemas/rootsmagic12.schema.json).
+- Declarative foreign keys are absent.
+- `RMNOCASE` is required.
+- Inconsistent name indexes were rebuilt on the working copy; the subsequent SQLite integrity check returned `ok`.
+  This confirms SQLite consistency but does not replace checking the file in RootsMagic.
