@@ -1,0 +1,4 @@
+# Runtime dependencies for the RootsMagic MCP server.
+# MCP v2 is intentionally excluded until the server is migrated to its API.
+mcp>=1.0.0,<2
+pydantic>=2.0
