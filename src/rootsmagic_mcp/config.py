@@ -10,7 +10,7 @@ class Settings:
     database_path: Path
     mode: str = "read_only"
     max_page_size: int = 50
-    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_base_url: str = "http://localhost:11434"
 
     @classmethod
     def from_env(cls, database_path: str | Path | None = None) -> "Settings":
@@ -23,5 +23,5 @@ class Settings:
         page_size = int(os.environ.get("ROOTSMAGIC_MAX_PAGE_SIZE", "50"))
         if not 1 <= page_size <= 500:
             raise ValueError("ROOTSMAGIC_MAX_PAGE_SIZE must be between 1 and 500")
-        ollama_url = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+        ollama_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
         return cls(Path(value).expanduser().resolve(), mode, page_size, ollama_url)
