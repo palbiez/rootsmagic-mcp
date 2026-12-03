@@ -120,6 +120,66 @@ class RootsMagicRepository:
             "orphan_candidates": orphan_candidates,
         }
 
+    def familysearch_sync_batch(
+        self,
+        selection: str = "all_linked",
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Return a deterministic, read-only batch for an RM12-mediated sync.
+
+        This creates preparation data only. It never writes to the database or
+        calls FamilySearch. Names are included because RM12 does not search by
+        FamilySearch ID.
+        """
+        limit = max(1, min(limit, 500))
+        offset = max(0, offset)
+        allowed = {"all_linked", "modified", "orphan_candidates"}
+        if selection not in allowed:
+            raise ValueError(f"Unsupported FamilySearch selection: {selection}")
+        required = {"FamilySearchTable", "PersonTable", "NameTable"}
+        if not required.issubset(self.schema):
+            return {"selection": selection, "total": 0, "items": [], "has_more": False}
+        conditions = ["f.fsID IS NOT NULL", "f.fsID <> ''"]
+        if selection == "modified":
+            conditions.append("f.Modified = 1")
+        elif selection == "orphan_candidates":
+            conditions.append("f.fsVersion = ''")
+        where = " AND ".join(conditions)
+        with self.database.connect() as connection:
+            total = connection.execute(
+                f"SELECT COUNT(*) FROM FamilySearchTable f WHERE {where}"
+            ).fetchone()[0]
+            rows = connection.execute(
+                f"""SELECT f.rmID, f.fsID, f.Modified, f.fsVersion, f.Status,
+                           n.Given, n.Surname, n.IsPrimary,
+                           p.Living, p.IsPrivate
+                    FROM FamilySearchTable f
+                    JOIN PersonTable p ON p.PersonID = f.rmID
+                    LEFT JOIN NameTable n ON n.OwnerID = p.PersonID AND n.IsPrimary = 1
+                    WHERE {where}
+                    ORDER BY f.rmID, f.fsID
+                    LIMIT ? OFFSET ?""",
+                (limit, offset),
+            ).fetchall()
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["name"] = " ".join(part for part in (item.pop("Given"), item.pop("Surname")) if part).strip()
+            item["operation_id"] = f"rm-{item['rmID']}-fs-{item['fsID']}"
+            item["action"] = "review_and_sync_in_rootsmagic"
+            item["status"] = "pending_manual_rm12"
+            items.append(item)
+        return {
+            "selection": selection,
+            "total": total,
+            "offset": offset,
+            "limit": limit,
+            "has_more": offset + len(items) < total,
+            "items": items,
+            "mode": "rm12_mediated_read_only",
+        }
+
     def get_family(self, family_id: int) -> dict[str, Any] | None:
         with self.database.connect() as connection:
             family = connection.execute("SELECT * FROM FamilyTable WHERE FamilyID = ?", (family_id,)).fetchone()
