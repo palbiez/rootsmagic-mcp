@@ -29,6 +29,7 @@ and optional Ollama integration.
 ## Documentation
 
 - [Ollama and MCP setup](docs/ollama-mcp-setup.md)
+- [FamilySearch batch synchronization](docs/familysearch-batch-sync.md)
 - [Controlled writes and FamilySearch synchronization](docs/controlled-writes.md)
 - [Research context](docs/research-context.md) and [research prompts](docs/research-prompts.md)
 - [Validation findings](docs/validation-findings.md)
@@ -40,9 +41,9 @@ The detailed project plan is tracked in Linear under `rootsmagic-mcp`.
 
 ## Ollama
 
-Ollama is supported through `OLLAMA_BASE_URL` and defaults to `http://127.0.0.1:11434`. The configured machine also
-exposes `http://192.168.130.23:11434`. No model is hard-coded; generation requires an explicit model. The tested
-local model is `qwen3:8b`. See [Ollama and MCP setup](docs/ollama-mcp-setup.md).
+Ollama is supported through the `OLLAMA_BASE_URL` environment variable. No host address is hard-coded in the
+documentation; generation requires an explicit model. The tested local model is `qwen3:8b`. See [Ollama and MCP
+setup](docs/ollama-mcp-setup.md).
 
 ## Development
 
