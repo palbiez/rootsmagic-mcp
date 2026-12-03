@@ -101,6 +101,37 @@ select the installed model, for example `qwen3:8b`. Restart or refresh the MCP c
 Successful verification in Cherry Studio consists of seeing the RootsMagic tools and calling `get_database_info`.
 Keep `ROOTSMAGIC_DATABASE_MODE` set to `read_only` while validating the connection.
 
+### Calling tools from the chat
+
+You can ask the agent to call a tool by name. For example:
+
+```text
+Führe auf dem RootsMagic MCP `get_findings` aus und fasse die Ergebnisse auf Deutsch zusammen.
+```
+
+No person ID is required for this request. The tool uses its defaults (`limit=50`, `offset=0`) and returns the first
+page of findings across the database. For more results, ask the agent to continue with the next page, for example:
+
+```text
+Rufe `get_findings` mit offset=50 und limit=50 auf und fasse nur neue Findings zusammen.
+```
+
+For a specific person, provide a name rather than an ID if possible. The agent should first call `search_persons` and
+then call `get_findings` with the matching `person_id`:
+
+```text
+Suche nach Maria Mustermann und zeige anschließend nur die Findings für diese Person.
+```
+
+You can also provide the ID directly:
+
+```text
+Führe `get_findings` für person_id=123 aus.
+```
+
+Cherry Studio may ask you to confirm the tool call. This is expected and should remain enabled for write-capable tools;
+the RootsMagic server itself remains read-only when `ROOTSMAGIC_DATABASE_MODE=read_only` is configured.
+
 ### Recommended Cherry Studio agent configuration
 
 Use a dedicated agent, for example `Roots magic Gen`, with a German system prompt that keeps the model focused on
