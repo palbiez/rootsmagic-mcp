@@ -34,3 +34,10 @@ async def test_external_mcp_client_lists_tools_and_reads_database(tmp_path):
             assert result.isError is not True
             payload = json.loads(result.content[0].text)
             assert payload["compatible"] is True
+            sync_result = await session.call_tool(
+                "create_familysearch_sync_plan",
+                {"selection": "all_linked", "limit": 1, "offset": 0},
+            )
+            assert sync_result.isError is not True
+            sync_payload = json.loads(sync_result.content[0].text)
+            assert sync_payload["read_only"] is True
