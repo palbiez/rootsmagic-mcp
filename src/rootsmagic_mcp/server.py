@@ -14,6 +14,7 @@ from .dates import inspect_date
 from .context import build_person_context
 from .prompts import build_research_prompt, prompt_metrics
 from .conclusions import validate_conclusion_structure
+from .sync import create_familysearch_sync_plan
 
 
 def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
@@ -225,6 +226,15 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
     def get_familysearch_link_report(limit: int = 100) -> dict:
         """Return read-only FamilySearch status and orphan candidates."""
         return repository.familysearch_link_report(limit)
+
+    @mcp.tool()
+    def create_familysearch_sync_plan(
+        selection: str = "modified",
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict:
+        """Create a paginated, read-only RM12-mediated FamilySearch batch plan."""
+        return create_familysearch_sync_plan(repository, selection, limit, offset)
 
     @mcp.tool()
     def get_validation_report() -> dict:
