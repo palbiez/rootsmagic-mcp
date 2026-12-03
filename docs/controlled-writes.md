@@ -1,51 +1,43 @@
-# Kontrollierte Schreiboperationen
+# Controlled write operations
 
-Künftige Schreibfunktionen umfassen unter anderem:
+Potential future write operations include place normalization, missing citation-link proposals, and other narrowly
+defined reversible corrections after schema and RootsMagic checks.
 
-- Normalisierung von `PlaceTable.Name` und `PlaceTable.Normalized`.
-- Vorschläge zum Anlegen fehlender `CitationLinkTable`-Verbindungen.
-- Weitere klar abgegrenzte, reversible Korrekturen nach Schema- und RootsMagic-Prüfung.
+New `CitationLinkTable` links require checking `CitationID`, the polymorphic `OwnerType`/`OwnerID` key, quality, and
+existing links. A missing text match alone is not a sufficient reason to create a link.
 
-Für neue `CitationLinkTable`-Verbindungen müssen `CitationID`, der polymorphe `OwnerType`/`OwnerID`-Schlüssel, die Qualitätsangabe und bereits vorhandene Links geprüft werden. Ein fehlender Texttreffer allein ist kein ausreichender Änderungsgrund.
+## Workflow
 
-Die read-only-Funktion `get_person_evidence_matrix` liefert für jede Ereignis-Tatsache einer Person den Rohdatensatz, die verknüpften Zitate und eine dekodierte Darstellung des dreistelligen Qualitätscodes. Ereignisse ohne Zitat werden als `uncited` ausgewiesen. Diese Matrix ist eine Evidenzübersicht und keine automatische Aussage über Wahrheit oder Fehler; Schreibvorschläge müssen weiterhin separat geprüft und protokolliert werden.
+1. Read-only analysis identifies a possible correction.
+2. The server creates a proposal with record ID, old value, new value, reason, and references.
+3. The user reviews a before/after preview.
+4. A SQLite backup is created outside the database file.
+5. The operation targets a named working copy and requires explicit approval.
+6. Old values are checked again to reject stale proposals.
+7. An atomic transaction is executed and checked with `PRAGMA integrity_check`.
+8. Errors roll back; the backup remains available for manual recovery.
+9. RootsMagic must open and validate the changed copy before the operation is considered stable.
 
-## Ablauf
+## Proposal and approval audit
 
-1. Read-only-Analyse erkennt einen möglichen Änderungsbedarf.
-2. Der Server erzeugt einen Vorschlag mit Datensatz-ID, altem Wert, neuem Wert, Begründung und Quellen.
-3. Der Nutzer prüft eine Vorher-/Nachher-Vorschau.
-4. Vor dem Schreiben wird eine SQLite-Sicherung außerhalb der Datenbankdatei erzeugt.
-5. Die Operation muss ausdrücklich auf eine benannte Arbeitskopie zielen und nachvollziehbar bestätigt werden; eine zusätzliche unabhängige Freigabe ist dafür nicht zwingend.
-6. Die Operation prüft, dass die alten Werte noch unverändert sind (Stale-Proposal-Schutz).
-7. Die Transaktion wird atomar ausgeführt und danach mit `PRAGMA integrity_check` geprüft.
-8. Bei Fehlern wird zurückgerollt; die Sicherung bleibt zur manuellen Wiederherstellung erhalten.
-9. RootsMagic muss die geänderte Kopie öffnen und fachlich prüfen, bevor eine Funktion als stabil gilt.
+`ProposalStore` uses a separate SQLite file and never changes the RootsMagic database. It stores before/after values,
+reason, and status. `get`, `validate`, `approve`, and `reject` support independent review; `proposal_audit` records
+the action, reason, and UTC timestamp. `export` creates a JSON review file for RM12. Proposals with
+`entity_type=familysearch` can be filtered into a separate queue.
 
-## Vorschlags- und Freigabeprotokoll
+Names must be recorded alongside FamilySearch IDs because RootsMagic does not search by FS ID.
 
-`ProposalStore` liegt in einer separaten SQLite-Datei und verändert die RootsMagic-Datei nicht. Für jeden
-Vorschlag sind Vorher-/Nachher-Werte, Begründung und Status gespeichert. Die Funktionen `get`, `validate`, `approve`
-und `reject` unterstützen die Vorschau und eine unabhängige Entscheidung; `proposal_audit` protokolliert Aktion,
-Begründung und UTC-Zeitpunkt. `export` erzeugt eine JSON-Prüfliste für die manuelle RM12-Kontrolle. Vorschläge mit
-`entity_type=familysearch` können für eine getrennte Warteschlange gefiltert werden.
+## FamilySearch synchronization
 
-Die fachliche RM12-Prüfung und eine konkrete Schreibfreigabe bleiben erforderlich. Namen müssen zusätzlich zu
-FamilySearch-IDs dokumentiert werden, da RM12 nicht nach diesen IDs sucht.
+A local SQLite change is not a FamilySearch synchronization. No supported RootsMagic 12 CLI or local API has been found
+that reliably starts the FamilySearch task from MCP. The safe workflow is therefore:
 
-## FamilySearch-Synchronisierung
+1. MCP writes only the explicitly approved working copy and creates a backup.
+2. The user closes and reopens the copy in RM12 and reviews the change.
+3. The user starts the FamilySearch task in RM12 and confirms target, change, and direction.
+4. The user checks status, version, and `Modified` in RM12; MCP can read them afterward.
 
-Eine lokale SQLite-Änderung ist noch keine FamilySearch-Synchronisierung. Für RootsMagic 12 wurde keine unterstützte
-CLI- oder lokale API-Schnittstelle gefunden, mit der der FamilySearch-Task zuverlässig aus dem MCP heraus gestartet
-werden kann. Der sichere Ablauf bleibt daher:
+Direct changes to `FamilySearchTable` do not trigger synchronization and are not permitted as a substitute.
 
-1. MCP schreibt nur die ausdrücklich freigegebene Arbeitskopie und erstellt ein Backup.
-2. Der Nutzer schließt und öffnet die Arbeitskopie in RM12 und prüft die Änderung.
-3. Der Nutzer startet den FamilySearch-Task in RM12 selbst und bestätigt Zielperson, Änderung und Synchronisationsrichtung.
-4. Der Nutzer prüft danach Status, Version und `Modified` in RM12; der MCP kann diese Werte anschließend wieder lesen.
-
-Ein MCP-Trigger darf diesen RM12-Schritt erst ersetzen, wenn eine dokumentierte und getestete RootsMagic-Schnittstelle
-vorliegt. Direkte Änderungen an `FamilySearchTable` würden keine FamilySearch-Synchronisierung auslösen und sind daher
-nicht zulässig.
-
-Der aktuelle `WriteExecutor` unterstützt zunächst nur Ortsnormalisierungen und ist noch nicht als MCP-Tool freigegeben. Das Anlegen fehlender Quellenverknüpfungen benötigt zusätzliche Regeln gegen doppelte Zitate und wird erst nach der Quellen-/Zitat-Analyse freigeschaltet.
+The current `WriteExecutor` is intentionally not exposed as an MCP write tool. Missing citation links require additional
+duplicate-prevention rules before they can be enabled.
