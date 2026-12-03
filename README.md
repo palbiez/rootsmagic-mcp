@@ -20,6 +20,7 @@ and optional Ollama integration.
 - RootsMagic 12 schema discovery and compatibility checks.
 - Read-only person, family, event, place, source, citation, and FamilySearch metadata access.
 - Relationship traversal, cycle detection, duplicate-name findings, and missing-parent findings.
+- Similar but non-identical event-place candidate detection with deterministic similarity scores and review examples.
 - Source/citation decoding, FieldDefs decoding, evidence matrices, and research hypotheses.
 - Bounded person contexts and reusable research prompts for local Ollama models.
 - Structured conclusion validation that separates facts, findings, hypotheses, and references.
