@@ -196,3 +196,77 @@ class WriteExecutor:
             raise
         finally:
             connection.close()
+
+    def apply_person_name_and_event_correction(
+        self,
+        *,
+        person_id: int,
+        old_given: str,
+        old_surname: str,
+        new_given: str,
+        new_surname: str,
+        event_id: int,
+        old_date: str,
+        new_date: str,
+        new_sort_date: int,
+        place_id: int,
+        old_place_name: str,
+        new_place_name: str,
+        backup_path: str | Path,
+        approval: str,
+    ) -> dict[str, int | str]:
+        """Apply one explicitly identified name/date/place correction.
+
+        All old values are checked inside one transaction. This deliberately does
+        not infer IDs from names or FamilySearch IDs and is not exposed as an MCP
+        tool until the manual RM12 acceptance checks are complete.
+        """
+        backup = Path(backup_path).expanduser().resolve()
+        self._authorize(approval, backup)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.database_path, backup)
+        connection = sqlite3.connect(self.database_path)
+        connection.create_collation("RMNOCASE", lambda a, b: (a.casefold() > b.casefold()) - (a.casefold() < b.casefold()))
+        try:
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("BEGIN IMMEDIATE")
+            name = connection.execute(
+                "SELECT Given, Surname FROM NameTable WHERE OwnerID = ? AND IsPrimary = 1",
+                (person_id,),
+            ).fetchone()
+            if name != (old_given, old_surname):
+                raise ValueError(f"Stale person-name proposal: {person_id}")
+            event = connection.execute(
+                "SELECT Date, PlaceID FROM EventTable WHERE EventID = ?", (event_id,)
+            ).fetchone()
+            if event != (old_date, place_id):
+                raise ValueError(f"Stale event proposal: {event_id}")
+            place = connection.execute(
+                "SELECT Name FROM PlaceTable WHERE PlaceID = ?", (place_id,)
+            ).fetchone()
+            if place != (old_place_name,):
+                raise ValueError(f"Stale place proposal: {place_id}")
+            connection.execute(
+                "UPDATE NameTable SET Given = ?, Surname = ?, GivenMP = ?, SurnameMP = ? "
+                "WHERE OwnerID = ? AND IsPrimary = 1",
+                (new_given, new_surname, new_given, new_surname, person_id),
+            )
+            connection.execute(
+                "UPDATE EventTable SET Date = ?, SortDate = ? WHERE EventID = ?",
+                (new_date, new_sort_date, event_id),
+            )
+            connection.execute(
+                "UPDATE PlaceTable SET Name = ?, Normalized = ? WHERE PlaceID = ?",
+                (new_place_name, new_place_name, place_id),
+            )
+            check = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if check != "ok":
+                raise RuntimeError(f"Integrity check failed after write: {check}")
+            connection.commit()
+            return {"person_id": person_id, "event_id": event_id, "place_id": place_id,
+                    "date": new_date, "place_name": new_place_name}
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
