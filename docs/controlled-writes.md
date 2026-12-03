@@ -33,4 +33,19 @@ Begründung und UTC-Zeitpunkt. `export` erzeugt eine JSON-Prüfliste für die ma
 Die fachliche RM12-Prüfung und eine konkrete Schreibfreigabe bleiben erforderlich. Namen müssen zusätzlich zu
 FamilySearch-IDs dokumentiert werden, da RM12 nicht nach diesen IDs sucht.
 
+## FamilySearch-Synchronisierung
+
+Eine lokale SQLite-Änderung ist noch keine FamilySearch-Synchronisierung. Für RootsMagic 12 wurde keine unterstützte
+CLI- oder lokale API-Schnittstelle gefunden, mit der der FamilySearch-Task zuverlässig aus dem MCP heraus gestartet
+werden kann. Der sichere Ablauf bleibt daher:
+
+1. MCP schreibt nur die ausdrücklich freigegebene Arbeitskopie und erstellt ein Backup.
+2. Der Nutzer schließt und öffnet die Arbeitskopie in RM12 und prüft die Änderung.
+3. Der Nutzer startet den FamilySearch-Task in RM12 selbst und bestätigt Zielperson, Änderung und Synchronisationsrichtung.
+4. Der Nutzer prüft danach Status, Version und `Modified` in RM12; der MCP kann diese Werte anschließend wieder lesen.
+
+Ein MCP-Trigger darf diesen RM12-Schritt erst ersetzen, wenn eine dokumentierte und getestete RootsMagic-Schnittstelle
+vorliegt. Direkte Änderungen an `FamilySearchTable` würden keine FamilySearch-Synchronisierung auslösen und sind daher
+nicht zulässig.
+
 Der aktuelle `WriteExecutor` unterstützt zunächst nur Ortsnormalisierungen und ist noch nicht als MCP-Tool freigegeben. Das Anlegen fehlender Quellenverknüpfungen benötigt zusätzliche Regeln gegen doppelte Zitate und wird erst nach der Quellen-/Zitat-Analyse freigeschaltet.
