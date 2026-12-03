@@ -1,5 +1,7 @@
-# Ollama Smoke-Test
+# Ollama smoke test
 
-Am 02.12.2026 war `http://127.0.0.1:11434` erreichbar. Der Aufruf von `/api/tags` meldete unter anderem `qwen3:8b` mit Tool-Unterstützung, 40.960 Kontextplätzen und Q4_K_M-Quantisierung.
+On 2 December 2026, `http://127.0.0.1:11434` was reachable. `/api/tags` reported `qwen3:8b` with tool support, a
+40,960-token context, and Q4_K_M quantization.
 
-Ein datenfreier Smoke-Test mit `qwen3:8b` und `stream=false` lieferte erfolgreich `Smoke-Test erfolgreich`. Es wurden dabei keine RootsMagic-Daten an Ollama übertragen. Produktive genealogische Auswertungen müssen weiterhin den begrenzten lokalen Kontext und die Trennung von Fakten und Hypothesen verwenden.
+A data-free smoke test with `qwen3:8b` and `stream=false` returned `Smoke-Test erfolgreich`. No RootsMagic data was sent
+to Ollama. Production research must still use bounded local context and keep facts separate from hypotheses.
