@@ -1,7 +1,10 @@
-# Wiederverwendbare Forschungsprompts
+# Reusable research prompts
 
-`build_person_research_prompt` baut aus `get_compact_person_context` eine wiederverwendbare Prompt-Struktur mit getrennten `system`- und `user`-Anteilen.
+`build_person_research_prompt` creates a reusable prompt structure from `get_compact_person_context` with separate
+`system` and `user` sections.
 
-Die Schablone verpflichtet ein späteres Modell, bestätigte Daten, deterministische Findings und offene Hypothesen getrennt zu behandeln. Sie erzeugt selbst keine genealogischen Fakten, verändert keine Datenbank und übernimmt die Begrenzungen des kompakten Kontexts.
+The template requires a model to keep confirmed data, deterministic findings, and open hypotheses separate. It does not
+generate genealogical facts, change the database, or bypass the bounded-context limits.
 
-`estimate_person_prompt_size` liefert zusätzlich Zeichenanzahl, transparente Token-Näherung und Abschnittsgrößen. Die Näherung ersetzt keinen modellspezifischen Tokenizer, reicht aber für eine Vorab-Grenzprüfung.
+`estimate_person_prompt_size` also reports character count, a transparent token approximation, and section sizes. This
+estimate is not a model-specific tokenizer, but it is useful for an early context-limit check.
