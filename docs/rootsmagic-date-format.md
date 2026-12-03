@@ -1,19 +1,20 @@
-# RootsMagic-Datumsfelder
+# RootsMagic date fields
 
-Die Untersuchung zeigt, dass `EventTable.Date` nicht als ISO-Datum gespeichert wird. Beobachtete exakte Werte haben beispielsweise das Muster:
+`EventTable.Date` is not stored as an ISO date. Observed exact values use a pattern such as:
 
 `D.+20150627..+00000000..`
 
-`EventTable.SortDate` enthält dazu eine große 64-Bit-Sortierzahl. Der Sonderwert `9223372036854775807` wurde ebenfalls beobachtet. Bereichsdaten werden für dieses Projekt nicht vorausgesetzt. Ungefähre Werte werden als Jahreszahl und zusätzlicher Text behandelt; sie werden nicht automatisch in ein exaktes Kalenderdatum umgewandelt. Das verifizierte exakte Muster wird konservativ erkannt; unbekannte Varianten bleiben unverändert.
+`EventTable.SortDate` contains a large 64-bit ordering value. `9223372036854775807` is also used as a blank sentinel.
+Range dates are not assumed by this project. Approximate values remain a year plus descriptive text and are not silently
+converted into exact dates. Unknown variants are preserved.
 
-## Implementierungsregeln
+## Implementation rules
 
-- Originalwert und Sortierwert immer gemeinsam bewahren.
-- Datumsstrings nicht durch `datetime.fromisoformat` interpretieren.
-- Unbekannte Präfixe und Genauigkeitsmarker verlustfrei zurückgeben.
-- Sortierwerte nur für Reihenfolge verwenden, nicht als Kalenderdatum ausgeben.
-- Vor einer Normalisierung Tests mit exakten, ungefähren, Bereichs- und offenen Datumsangaben ergänzen.
+- Preserve the raw date and sort value together.
+- Do not parse the value with `datetime.fromisoformat`.
+- Return unknown prefixes and precision markers losslessly.
+- Use sort values for ordering only, not as calendar dates.
+- Add tests for exact, approximate, range, and open dates before normalizing them.
 
-Der MCP stellt mit `inspect_rootsmagic_date` eine konservative Inspektion bereit. Sie bewahrt den Originalwert, erkennt nur das bestätigte exakte Muster und kennzeichnet `9223372036854775807` als bekannten Leerwert-Sentinel. Unbekannte Varianten werden nicht als Kalenderdatum ausgegeben.
-
-Die Arbeitskopie bestätigt für `KH8P-FKD` den Geburtseintrag `D.+17650113..+00000000..`, entsprechend dem 13. Januar 1765. Dieses Beispiel ist als Testfall dokumentiert; die Rohkodierung bleibt maßgeblich.
+`inspect_rootsmagic_date` conservatively recognizes only the verified exact pattern and marks the known blank sentinel.
+For example, `KH8P-FKD` has the raw birth value `D.+17650113..+00000000..`, corresponding to 13 January 1765.
