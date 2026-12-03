@@ -25,15 +25,15 @@
   ],
   "environment": {
     "development_server": {
-      "host": "192.168.130.13",
+      "host": "<development-host>",
       "os": "Ubuntu",
       "python": "3.13",
       "development_method": "VS Code Remote SSH"
     },
     "ollama_server": {
-      "host": "192.168.130.23",
+      "host": "<ollama-host>",
       "port": 11434,
-      "base_url": "http://192.168.130.23:11434",
+      "base_url": "http://<ollama-host>:11434",
       "os": "Windows",
       "hardware": {
         "cpu": "AMD Ryzen 7 7700",
@@ -1052,7 +1052,7 @@
       },
       "ollama": {
         "enabled": false,
-        "base_url": "http://192.168.130.23:11434",
+        "base_url": "http://<ollama-host>:11434",
         "model": null,
         "timeout_seconds": 180
       },
