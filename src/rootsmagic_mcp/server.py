@@ -44,6 +44,11 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return repository.search_persons(query, limit)
 
     @mcp.tool()
+    def find_similar_event_places(min_similarity: float = 0.80, limit: int = 100) -> dict:
+        """Find similar but non-identical places used by person events, read-only."""
+        return repository.find_similar_event_places(min_similarity, limit)
+
+    @mcp.tool()
     def get_person(person_id: int) -> dict | None:
         """Retrieve one person by the local RootsMagic identifier."""
         return repository.get_person(person_id)
