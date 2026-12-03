@@ -1,6 +1,6 @@
 # Verified RootsMagic 12 schema
 
-The supplied `albiez_weniger.rmtree` working copy was examined on 1 December 2026. It starts with the SQLite header
+The supplied `<working-copy>.rmtree` working copy was examined on 1 December 2026. It starts with the SQLite header
 `SQLite format 3`.
 
 ## Database metadata
