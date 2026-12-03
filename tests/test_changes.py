@@ -60,3 +60,32 @@ def test_write_executor_updates_only_verified_old_values(tmp_path):
     )
     assert changed == 1
     assert backup.exists()
+
+
+def test_controlled_person_event_place_correction(tmp_path):
+    path = tmp_path / "working.rmtree"
+    backup = tmp_path / "working.backup.rmtree"
+    connection = sqlite3.connect(path)
+    connection.executescript("""
+        CREATE TABLE NameTable (NameID INTEGER PRIMARY KEY, OwnerID INTEGER, Given TEXT,
+            Surname TEXT, GivenMP TEXT, SurnameMP TEXT, IsPrimary INTEGER);
+        CREATE TABLE EventTable (EventID INTEGER PRIMARY KEY, Date TEXT, SortDate INTEGER, PlaceID INTEGER);
+        CREATE TABLE PlaceTable (PlaceID INTEGER PRIMARY KEY, Name TEXT, Normalized TEXT);
+        INSERT INTO NameTable VALUES (1, 3, 'Jessica', 'Barnett', 'Jessica', 'Barnett', 1);
+        INSERT INTO EventTable VALUES (2, 'DB+17410000..+00000000..', 1, 4);
+        INSERT INTO PlaceTable VALUES (4, 'Virginia, British Colonial America', '');
+    """)
+    connection.commit()
+    connection.close()
+    result = WriteExecutor(path).apply_person_name_and_event_correction(
+        person_id=3, old_given="Jessica", old_surname="Barnett", new_given="Jessica Lee",
+        new_surname="Barnett", event_id=2, old_date="DB+17410000..+00000000..",
+        new_date="D.+17400101..+00000000..", new_sort_date=6609068204472926220,
+        place_id=4, old_place_name="Virginia, British Colonial America", new_place_name="Virginia",
+        backup_path=backup, approval="APPLY_WRITES_TO_WORKING_COPY",
+    )
+    assert result["place_name"] == "Virginia"
+    connection = sqlite3.connect(path)
+    assert connection.execute("SELECT Given FROM NameTable WHERE OwnerID=3").fetchone()[0] == "Jessica Lee"
+    assert connection.execute("SELECT Date FROM EventTable WHERE EventID=2").fetchone()[0] == "D.+17400101..+00000000.."
+    connection.close()
