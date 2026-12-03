@@ -105,6 +105,20 @@ def test_polymorphic_citations_and_familysearch_report(tmp_path):
     assert report["orphan_candidates"][0]["fsID"] == "FS-1"
 
 
+def test_familysearch_sync_plan_is_bounded_named_and_read_only(tmp_path):
+    path = tmp_path / "sync.rmtree"
+    make_database(path)
+    repository = RootsMagicRepository(ReadOnlyDatabase(path))
+    from rootsmagic_mcp.sync import create_familysearch_sync_plan
+
+    plan = create_familysearch_sync_plan(repository, selection="modified", limit=1)
+    assert plan["read_only"] is True
+    assert plan["summary"]["familysearch_writes"] == 0
+    assert plan["batch"]["items"][0]["name"] == "Philipp Albiez"
+    assert plan["batch"]["items"][0]["fsID"] == "FS-1"
+    assert plan["batch"]["items"][0]["status"] == "pending_manual_rm12"
+
+
 def test_source_field_roundtrip_and_conservative_date_parser(tmp_path):
     payload = b"<Root><Fields><Field><Name>Page</Name><Value>42 &amp; 43</Value></Field></Fields></Root>"
     from rootsmagic_mcp.sources import SourceRepository
