@@ -1,17 +1,18 @@
-# Schreibschutz und Datenbank-Invarianten
+# Write protection and database invariants
 
-Phase 0 und Phase 1 arbeiten ausschließlich read-only.
+The read-only adapter opens RootsMagic databases with `mode=ro`.
 
-## Technischer Schutz
+## Technical protections
 
-- SQLite wird mit `mode=ro` geöffnet.
-- `PRAGMA query_only=ON` wird für jede Verbindung gesetzt.
-- Die Datenbank-Schicht akzeptiert nur `SELECT`, `PRAGMA` und read-only `WITH`-Abfragen.
-- Die RootsMagic-Kollation `RMNOCASE` wird lokal registriert und nicht in der Datei verändert.
+- `PRAGMA query_only=ON` is set for every read-only connection.
+- The database layer accepts only `SELECT`, `PRAGMA`, and read-only `WITH` queries.
+- The RootsMagic `RMNOCASE` collation is registered locally and is not changed in the file.
+- Experimental writers require a separate, explicitly named working copy.
 
-## Fachliche Schutzregeln
+## Domain protections
 
-- Keine Person, Quelle, Citation, FamilySearch-Verknüpfung oder Medienreferenz wird automatisch geändert oder gelöscht.
-- Unbekannte Tabellen, Spalten und Binär-/Payload-Felder werden nicht stillschweigend verworfen.
-- Vor zukünftigen Schreiboperationen sind Backup, Schema-Fingerprint, Integritätsprüfung, ein nachvollziehbarer Änderungsbericht und eine Rollback-Möglichkeit erforderlich. Eine zusätzliche unabhängige Freigabe ist nicht zwingend, wenn die Operation ausdrücklich auf einer Arbeitskopie ausgeführt wird.
-- Der ursprüngliche Integritätsbefund der gelieferten Kopie wurde vor weiteren Schreibtests durch einen gesicherten `REINDEX` behoben. Vor jedem künftigen fachlichen Schreibvorgang muss erneut ein Integritätscheck durchgeführt werden.
+- No person, source, citation, FamilySearch link, or media reference is changed automatically.
+- Unknown tables, columns, and binary/payload fields are not silently discarded.
+- Every write requires a backup, schema/integrity checks, a change report, and rollback capability.
+- Old values are checked inside the transaction to reject stale proposals.
+- A successful SQLite integrity check does not replace opening and checking the copy in RootsMagic.
