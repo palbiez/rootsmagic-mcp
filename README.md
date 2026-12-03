@@ -47,6 +47,21 @@ setup](docs/ollama-mcp-setup.md).
 
 ## Development
 
+Install the runtime dependencies with:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+For development and tests:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+```
+
+The dependency constraints are also declared in `pyproject.toml`; the requirements files are provided for users who
+expect a conventional pip installation entry point.
+
 ```powershell
 $env:PYTHONPATH = "src"
 python -m pytest -q
