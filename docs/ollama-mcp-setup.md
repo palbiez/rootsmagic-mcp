@@ -129,6 +129,16 @@ You can also provide the ID directly:
 Führe `get_findings` für person_id=123 aus.
 ```
 
+For similar places in life events, call the dedicated tool rather than `get_findings`:
+
+```text
+Suche mit `find_similar_event_places` nach ähnlichen, aber nicht identischen Orten der Lebensereignisse.
+Prüfe insbesondere Varianten wie „Dettingen“ und „Dettlingen“ und gib die betroffenen Personen mit Namen aus.
+```
+
+The result is a candidate list only. Similarity does not prove that two historical places are identical; verify the
+place hierarchy, jurisdiction, dates, and sources before proposing a normalization.
+
 Cherry Studio may ask you to confirm the tool call. This is expected and should remain enabled for write-capable tools;
 the RootsMagic server itself remains read-only when `ROOTSMAGIC_DATABASE_MODE=read_only` is configured.
 
