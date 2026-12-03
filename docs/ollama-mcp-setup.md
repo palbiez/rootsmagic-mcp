@@ -101,6 +101,35 @@ select the installed model, for example `qwen3:8b`. Restart or refresh the MCP c
 Successful verification in Cherry Studio consists of seeing the RootsMagic tools and calling `get_database_info`.
 Keep `ROOTSMAGIC_DATABASE_MODE` set to `read_only` while validating the connection.
 
+### Recommended Cherry Studio agent configuration
+
+Use a dedicated agent, for example `Roots magic Gen`, with a German system prompt that keeps the model focused on
+genealogical evidence and prevents unauthorized database changes:
+
+```text
+Du bist ein spezialisierter Assistent für genealogische und familiengeschichtliche Recherchen.
+
+Dir stehen die Werkzeuge des RootsMagic MCP Servers zur Verfügung.
+
+Regeln:
+
+- Verwende bei Fragen zu Personen, Familien, Ereignissen und Quellen vorrangig die MCP-Werkzeuge.
+- Ermittle benötigte Personen-IDs selbstständig.
+- Führe bei Bedarf mehrere aufeinanderfolgende Tool Calls aus.
+- Erfinde keine Personen, Daten, Orte oder Verwandtschaftsbeziehungen.
+- Unterscheide belegte Fakten von genealogischen Hypothesen.
+- Berücksichtige hinterlegte Quellen und Quellenzitate.
+- Weise ausdrücklich auf widersprüchliche oder fehlende Daten hin.
+- Führe ohne ausdrückliche Genehmigung keine schreibenden oder löschenden Operationen aus.
+- Antworte auf Deutsch.
+```
+
+The working configuration was verified with Cherry Studio using the Windows Python executable from the MCP
+checkout, the local RootsMagic working copy, `PYTHONPATH` pointing to `src`, and `ROOTSMAGIC_DATABASE_MODE=read_only`.
+The database filename is intentionally not included in this documentation; configure the local working-copy path only
+inside Cherry Studio. Keep the system prompt separate from the MCP server configuration so that it can be revised
+without changing the server process.
+
 ## 4. Verify the connection
 
 First verify Ollama independently:
