@@ -53,6 +53,28 @@ def test_repository_is_read_only_and_searches(tmp_path):
     assert repository.database_info()["compatible"] is True
 
 
+def test_similar_event_places_returns_review_candidates(tmp_path):
+    path = tmp_path / "similar-places.rmtree"
+    make_database(path)
+    connection = sqlite3.connect(path)
+    connection.executescript("""
+        ALTER TABLE EventTable ADD COLUMN PlaceID INTEGER;
+        CREATE TABLE PlaceTable (PlaceID INTEGER PRIMARY KEY, Name TEXT);
+    """)
+    connection.executemany("INSERT INTO PlaceTable VALUES (?, ?)", [(1, "Dettingen"), (2, "Dettlingen")])
+    connection.execute("UPDATE EventTable SET PlaceID = 1 WHERE EventID = 1")
+    connection.execute("UPDATE EventTable SET PlaceID = 2 WHERE EventID = 2")
+    connection.commit()
+    connection.close()
+
+    repository = RootsMagicRepository(ReadOnlyDatabase(path))
+    result = repository.find_similar_event_places(min_similarity=0.75)
+    assert result["status"] == "candidate_review_required"
+    assert result["pairs"][0]["place_a"]["name"] == "Dettingen"
+    assert result["pairs"][0]["place_b"]["name"] == "Dettlingen"
+    assert result["pairs"][0]["examples"][0]["person_id"] == 1
+
+
 def test_write_is_rejected(tmp_path):
     path = tmp_path / "test.rmtree"
     make_database(path)
