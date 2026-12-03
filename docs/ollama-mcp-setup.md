@@ -18,24 +18,24 @@ ollama pull qwen3:8b
 ollama list
 ```
 
-The default local endpoint is `http://127.0.0.1:11434`. From another machine on the configured network, use the
-explicit address `http://192.168.130.23:11434` only when the Ollama service is intentionally exposed and firewall
-access is restricted.
+Use the local endpoint configured by your Ollama installation, for example `http://localhost:11434`. If Ollama runs on
+another machine, set `OLLAMA_BASE_URL` to that machine's address only when the service is intentionally exposed and
+firewall access is restricted. Do not commit the address to this repository.
 
 ## 2. Configure the MCP server
 
 Set the endpoint before starting the server:
 
 ```powershell
-$env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+$env:OLLAMA_BASE_URL = "http://localhost:11434"
 $env:PYTHONPATH = "src"
-python -m rootsmagic_mcp.server --database .\albiez_weniger.rmtree
+python -m rootsmagic_mcp.server --database .\<working-copy>.rmtree
 ```
 
 For the network endpoint:
 
 ```powershell
-$env:OLLAMA_BASE_URL = "http://192.168.130.23:11434"
+$env:OLLAMA_BASE_URL = "http://<ollama-host>:11434"
 ```
 
 The server lists available models and requires an explicit model name for generation. Use `qwen3:8b`; no model is
@@ -54,11 +54,11 @@ An MCP client such as an MCP-capable desktop application must start the server o
         "-m",
         "rootsmagic_mcp.server",
         "--database",
-        "C:\\path\\to\\albiez_weniger.rmtree"
+        "C:\\path\\to\\<working-copy>.rmtree"
       ],
       "env": {
         "PYTHONPATH": "C:\\path\\to\\rootsmagic-mcp\\src",
-        "OLLAMA_BASE_URL": "http://127.0.0.1:11434"
+        "OLLAMA_BASE_URL": "http://localhost:11434"
       }
     }
   }
@@ -73,7 +73,7 @@ the database path is local to the server process, while `OLLAMA_BASE_URL` must p
 First verify Ollama independently:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:11434/api/tags
+Invoke-RestMethod "$env:OLLAMA_BASE_URL/api/tags"
 ```
 
 Then use the MCP client to initialize the server and call `get_database_info`. For model-backed research, call the
