@@ -1,5 +1,7 @@
-# Qualität von Schlussfolgerungen
+# Conclusion quality
 
-`validate_research_conclusion` prüft die maschinenlesbare Struktur eines Modelloutputs. Erwartet werden getrennte Listen für `facts`, `findings`, `hypotheses` und `references`.
+`validate_research_conclusion` checks the machine-readable structure of a model output. It expects separate lists for
+`facts`, `findings`, `hypotheses`, and `references`.
 
-Ein Ergebnis `acceptable` bedeutet nur, dass die Struktur für eine fachliche Prüfung geeignet ist. Die genealogische Wahrheit, Quellenqualität und Berechtigung einer Änderung werden durch diese Funktion nicht bewertet.
+An `acceptable` result only means that the structure is suitable for human review. The function does not evaluate
+genealogical truth, source quality, or whether a proposed change is authorized.
