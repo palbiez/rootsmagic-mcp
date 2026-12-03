@@ -68,6 +68,39 @@ An MCP client such as an MCP-capable desktop application must start the server o
 Replace the paths with absolute paths on the machine that runs the MCP server. If the client runs on another machine,
 the database path is local to the server process, while `OLLAMA_BASE_URL` must point to the machine running Ollama.
 
+### Cherry Studio on Windows
+
+Cherry Studio can start the RootsMagic MCP server over `stdio` and use Ollama as its local model provider. In Cherry
+Studio, open the MCP server settings and add the following server configuration:
+
+```json
+{
+  "mcpServers": {
+    "rootsmagic": {
+      "command": "C:\\AI\\rootsmagic-mcp\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "rootsmagic_mcp.server",
+        "--database",
+        "C:\\path\\to\\<working-copy>.rmtree"
+      ],
+      "env": {
+        "PYTHONPATH": "C:\\AI\\rootsmagic-mcp\\src",
+        "ROOTSMAGIC_DATABASE_MODE": "read_only",
+        "OLLAMA_BASE_URL": "http://localhost:11434"
+      }
+    }
+  }
+}
+```
+
+Replace the database path with the working copy used for the current task. The Python executable must be the one from
+the virtual environment in the MCP checkout. Configure Ollama in Cherry Studio separately with the local endpoint and
+select the installed model, for example `qwen3:8b`. Restart or refresh the MCP connection after saving the server.
+
+Successful verification in Cherry Studio consists of seeing the RootsMagic tools and calling `get_database_info`.
+Keep `ROOTSMAGIC_DATABASE_MODE` set to `read_only` while validating the connection.
+
 ## 4. Verify the connection
 
 First verify Ollama independently:
