@@ -139,6 +139,80 @@ Prüfe insbesondere Varianten wie „Dettingen“ und „Dettlingen“ und gib d
 The result is a candidate list only. Similarity does not prove that two historical places are identical; verify the
 place hierarchy, jurisdiction, dates, and sources before proposing a normalization.
 
+For a regional search, send the filter with the MCP call. The filter uses the stored place labels and applies to
+both names before the limit. Set `include_examples` to `true` if you need the linked person and event examples.
+
+```json
+{
+  "region_terms": ["Ellwangen", "Jagstkreis", "Jagst-Kreis", "Ostalbkreis"],
+  "exclusion_terms": ["Leutkirch", "Rot an der Rot", "Landkreis Biberach"],
+  "min_similarity": 0.8,
+  "limit": 100
+}
+```
+
+Use `preview_event_place_normalization` to review renames for one locality. The first comma-separated component
+must match a supplied locality alias. For **Ellwangen (Jagst), Ostalbkreis, Baden-Württemberg, Deutschland**,
+replace the example `target_place_id` with the PlaceID from your database.
+
+```json
+{
+  "target_place_id": 1,
+  "locality_aliases": ["Ellwangen", "Ellwangen (Jagst)", "Ellwangen (Oa. Ellwangen)"],
+  "confirmation_terms": [
+    "Ellwangen (Jagst)", "Ellwangen (Oa. Ellwangen)", "Ellwangen, Ellwangen",
+    "Oberamt Ellwangen", "Ellwangen Fürstpropstei", "Jagstkreis", "Ostalbkreis"
+  ],
+  "exclusion_terms": ["Leutkirch", "Rot an der Rot", "Landkreis Biberach"]
+}
+```
+
+Review the rows marked `needs_confirmation` against their sources before adding any confirmation term.
+Bühlertann, other nearby localities and church labels have their own first components. Existing event site
+links such as Neunheim are preserved.
+
+To enable `create_normalized_place_copy`, append `--place-normalization-output` and an unused absolute
+`.rmtree` path to the server's argument list and reconnect. Repeat the preview filters, set
+`expected_target_name` to the reviewed target name, and map each reviewed ID to its exact old name in
+`approved_places`. The tool creates a new database file and rechecks the approved names. The source stays
+read-only. Each place record keeps its ID, so identical labels can still appear as several rows. Open the copy
+in RootsMagic to review the result.
+
+### GOV and historical places
+
+- `search_gov_places` resolves a locality with an optional jurisdiction hint. For example, use
+  `{"locality":"Eckartsweiler","jurisdiction":"Öhringen"}` and review the match to `ECKLERJN49SE`.
+- `get_gov_place_history` returns the original GOV validity periods, precision and source references.
+- `get_gov_jurisdiction_at_date` looks up jurisdiction on an ISO date. An empty result can be a gap in GOV.
+
+Run the batch matcher with the same Python environment as the MCP. Omit `--limit` to cover all primary places.
+The tool reads the tree and writes a new JSONL report. It sends the primary locality and optional second place
+component to GOV. It checks for a direct, uniquely matching GOV parent reference and logs lookup errors for review.
+It does not send person records, notes or event dates. Use `--after-place-id` and a new report path when resuming an
+interrupted inspection. Use `--cache` for a separate, reusable SQLite response cache.
+The MCP server can also use this file via `--gov-cache`.
+
+```powershell
+python -m rootsmagic_mcp.gov_batch --database tree.rmtree --report gov-review.jsonl --cache gov-cache.sqlite --limit 20
+```
+
+In RootsMagic, use a separate line such as `GOV: ECKLERJN49SE` for a verified match. The identifier refers to the
+place across time. The validity periods of names and administrative memberships belong in the gazetteer, with
+their sources and original precision. The batch matcher and the GOV MCP tools are read-only.
+
+After running a complete report, check the matched GOV object types and then apply the verified notes with
+RootsMagic closed. Only verified locality matches are applied. The importer checks that the report describes
+the current place list, preserves existing note text and saves a verified ZIP backup before the transaction.
+
+The follow-up analysis in `rootsmagic_mcp.gov_refine` filters GOV results by object type, compares multilingual
+place labels and uses event dates and the named jurisdictions as evidence. FamilySearch candidates are reported
+separately. For unresolved RootsMagic places, the report includes event IDs, person or family IDs and year precision.
+
+```powershell
+python -m rootsmagic_mcp.gov_notes --report gov-review.jsonl --verify-to gov-verified.jsonl
+python -m rootsmagic_mcp.gov_notes --database tree.rmtree --report gov-verified.jsonl --backup before-gov.zip
+```
+
 Cherry Studio may ask you to confirm the tool call. This is expected and should remain enabled for write-capable tools;
 the RootsMagic server itself remains read-only when `ROOTSMAGIC_DATABASE_MODE=read_only` is configured.
 

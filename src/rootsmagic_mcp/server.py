@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import json
+from pathlib import Path
 
+from .changes import export_normalized_place_copy
 from .config import Settings
 from .database.connection import ReadOnlyDatabase
 from .repository import RootsMagicRepository
@@ -11,13 +14,20 @@ from .sources import SourceRepository
 from .validation import ValidationEngine
 from .ollama import OllamaClient
 from .dates import inspect_date
+from .gov import GovClient
 from .context import build_person_context
 from .prompts import build_research_prompt, prompt_metrics
 from .conclusions import validate_conclusion_structure
 from .sync import create_familysearch_sync_plan as build_familysearch_sync_plan
 
 
-def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None = None):
+def build_server(
+    repository: RootsMagicRepository,
+    ollama: OllamaClient | None = None,
+    *,
+    place_normalization_output: Path | None = None,
+    gov_cache: Path | None = None,
+):
     try:
         from mcp.server.fastmcp import FastMCP
     except ImportError as exc:
@@ -27,11 +37,38 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
     relationships = RelationshipRepository(repository.database)
     sources = SourceRepository(repository.database)
     validation = ValidationEngine(repository.database)
+    if gov_cache is not None and gov_cache.resolve() == repository.database.path:
+        raise ValueError("GOV cache must be separate from the RootsMagic database")
+    gov = GovClient(gov_cache)
 
     @mcp.tool()
     def get_database_info() -> dict:
         """Return database compatibility, schema fingerprint and available tables."""
         return repository.database_info()
+
+    @mcp.tool()
+    def search_gov_places(locality: str, jurisdiction: str | None = None, limit: int = 20) -> dict:
+        """Find exact names in GOV and flag candidates supported by a jurisdiction name.
+
+        Sends only the supplied locality and jurisdiction to CompGen GOV. A
+        candidate requires review before saving its GOV identifier in RootsMagic.
+        """
+        return gov.match(locality, jurisdiction, limit)
+
+    @mcp.tool()
+    def get_gov_place_history(gov_id: str) -> dict:
+        """Return names and memberships with their original GOV period precision and sources."""
+        return gov.history(gov_id)
+
+    @mcp.tool()
+    def get_gov_jurisdiction_at_date(
+        gov_id: str, event_date: date, type_codes: list[int] | None = None,
+    ) -> dict:
+        """Look up GOV jurisdiction on an exact ISO date. Defaults to Kreis/Landkreis.
+
+        An empty result signals a gap in GOV, not absence of a jurisdiction.
+        """
+        return gov.jurisdiction(gov_id, event_date, [32, 36] if type_codes is None else type_codes)
 
     @mcp.tool()
     def get_tree_statistics() -> dict:
@@ -44,9 +81,80 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
         return repository.search_persons(query, limit)
 
     @mcp.tool()
-    def find_similar_event_places(min_similarity: float = 0.80, limit: int = 100) -> dict:
-        """Find similar but non-identical places used by person events, read-only."""
-        return repository.find_similar_event_places(min_similarity, limit)
+    def find_similar_event_places(
+        min_similarity: float = 0.80,
+        limit: int = 100,
+        region_terms: list[str] | None = None,
+        include_examples: bool | None = None,
+        exclusion_terms: list[str] | None = None,
+    ) -> dict:
+        """Find similar but non-identical places used by person events, read-only.
+
+        For a regional search, pass region_terms such as ["Ellwangen", "Jagstkreis",
+        "Ostalbkreis"]. Both names must contain at least one of these words or
+        phrases. The filter runs before ranking and limiting. Regional results
+        are compact by default; set include_examples=true to add events and people.
+        Set exclusion_terms to exclude homonyms by their jurisdiction.
+        For safe renaming of a particular locality, use preview_event_place_normalization.
+        """
+        return repository.find_similar_event_places(
+            min_similarity, limit, region_terms, include_examples, exclusion_terms
+        )
+
+    @mcp.tool()
+    def preview_event_place_normalization(
+        target_place_id: int,
+        locality_aliases: list[str],
+        confirmation_terms: list[str] | None = None,
+        exclusion_terms: list[str] | None = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> dict:
+        """Preview renames to the existing label at target_place_id, read-only.
+
+        locality_aliases must match the complete first comma-separated component.
+        Later components can confirm or exclude a jurisdiction, but never make a
+        different locality or a site eligible. If confirmation_terms are given,
+        an entry without any matching term is flagged for individual review.
+        """
+        return repository.preview_event_place_normalization(
+            target_place_id, locality_aliases, confirmation_terms, exclusion_terms, limit, offset
+        )
+
+    if place_normalization_output is not None:
+        @mcp.tool()
+        def create_normalized_place_copy(
+            target_place_id: int,
+            expected_target_name: str,
+            locality_aliases: list[str],
+            approved_places: dict[int, str],
+            confirmation_terms: list[str] | None = None,
+            exclusion_terms: list[str] | None = None,
+            offset: int = 0,
+        ) -> dict:
+            """After user review, save a new .rmtree copy at the configured path.
+
+            Repeat the preview's arguments and provide the explicitly approved place
+            IDs mapped to the exact old names on that page. Changes only eligible
+            place labels and their normalized and reverse forms in the new copy.
+            """
+            report = repository.preview_event_place_normalization(
+                target_place_id, locality_aliases, confirmation_terms, exclusion_terms, 100, offset
+            )
+            if report["new_name"] != expected_target_name:
+                raise ValueError("Target place has changed since review")
+            eligible = {
+                place["place_id"]: place["old_name"] for place in report["places"]
+                if place["status"] == "rename_candidate"
+            }
+            if not approved_places or not approved_places.items() <= eligible.items():
+                raise ValueError("Every approved place ID and old name must match an eligible preview row")
+            output = place_normalization_output.expanduser().resolve()
+            changed = export_normalized_place_copy(
+                repository.database, output, target_place_id, expected_target_name,
+                [{"place_id": place_id, "old_name": name} for place_id, name in approved_places.items()],
+            )
+            return {"output_database": str(output), "renamed_places": changed}
 
     @mcp.tool()
     def get_person(person_id: int) -> dict | None:
@@ -287,10 +395,19 @@ def build_server(repository: RootsMagicRepository, ollama: OllamaClient | None =
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the RootsMagic read-only MCP server")
     parser.add_argument("--database", help="Path to a RootsMagic .rmtree database")
+    parser.add_argument("--gov-cache", type=Path, help="Optional separate SQLite cache for GOV")
+    parser.add_argument(
+        "--place-normalization-output", type=Path,
+        help="Enable creation of one normalized copy at this new .rmtree path",
+    )
     args = parser.parse_args()
     settings = Settings.from_env(args.database)
     repository = RootsMagicRepository(ReadOnlyDatabase(settings.database_path))
-    build_server(repository, OllamaClient(settings.ollama_base_url)).run()
+    build_server(
+        repository, OllamaClient(settings.ollama_base_url),
+        place_normalization_output=args.place_normalization_output,
+        gov_cache=args.gov_cache,
+    ).run()
 
 
 if __name__ == "__main__":

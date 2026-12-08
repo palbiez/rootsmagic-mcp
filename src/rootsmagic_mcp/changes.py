@@ -1,11 +1,59 @@
 from __future__ import annotations
 
+from contextlib import closing
 from datetime import datetime, timezone
 import json
+import os
 import sqlite3
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 from typing import Any
+
+from .database.connection import ReadOnlyDatabase, _rmnocase
+
+
+def export_normalized_place_copy(
+    database: ReadOnlyDatabase,
+    destination: Path,
+    target_place_id: int,
+    target_name: str,
+    approved_places: list[dict[str, Any]],
+) -> int:
+    """Create a new database with the approved display names and their sort labels."""
+    destination = destination.expanduser().resolve()
+    if destination.suffix.lower() != ".rmtree" or destination.exists():
+        raise ValueError("Choose a new .rmtree destination")
+    if not approved_places:
+        raise ValueError("Approve at least one place first")
+    with TemporaryDirectory(dir=destination.parent) as directory:
+        snapshot = Path(directory) / "normalized.rmtree"
+        with closing(sqlite3.connect(snapshot)) as output, database.connect() as source:
+            output.create_collation("RMNOCASE", _rmnocase)
+            source.backup(output)
+            output.execute("PRAGMA journal_mode=DELETE")
+            output.execute("BEGIN IMMEDIATE")
+            target = output.execute("""
+                SELECT Name, Normalized, Reverse FROM PlaceTable
+                WHERE PlaceID = ? AND PlaceType = 0
+            """, (target_place_id,)).fetchone()
+            if target is None or target[0] != target_name:
+                raise ValueError("Target place has changed since review")
+            for place in approved_places:
+                updated = output.execute("""
+                    UPDATE PlaceTable SET Name = ?, Normalized = ?, Reverse = ?
+                    WHERE PlaceID = ? AND PlaceType = 0
+                      AND Name = ? COLLATE BINARY
+                """, (*target, place["place_id"], place["old_name"]))
+                if updated.rowcount != 1:
+                    raise ValueError(f"Place has changed since review: {place['place_id']}")
+            integrity = output.execute("PRAGMA integrity_check").fetchall()
+            if integrity != [("ok",)]:
+                raise RuntimeError("Integrity check failed on the normalized database")
+            output.commit()
+        # Publish only a complete copy, failing atomically if the destination now exists.
+        os.link(snapshot, destination)
+    return len(approved_places)
 
 
 class ProposalStore:

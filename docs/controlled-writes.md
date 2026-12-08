@@ -41,3 +41,8 @@ Direct changes to `FamilySearchTable` do not trigger synchronization and are not
 
 The current `WriteExecutor` is intentionally not exposed as an MCP write tool. Missing citation links require additional
 duplicate-prevention rules before they can be enabled.
+
+For place labels, the MCP tool `preview_event_place_normalization` shows eligible renames for an existing target
+place. The optional `create_normalized_place_copy` tool applies individually reviewed labels to a new database
+file. The configured source is the snapshot for the copy and stays read-only. The export validates the old
+labels, updates the display and sort names, and preserves place IDs and event links.
