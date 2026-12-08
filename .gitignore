@@ -1,6 +1,16 @@
 credentials.txt
 *.dpapi
 *.rmtree
+*.rmtree-wal
+*.rmtree-shm
+*.rmtree-journal
+/places.jsonl
+/fs-places*.jsonl
+/gov-*.jsonl
+/gov-cache.sqlite*
+/gov-abgleich-*/
+/before-gov*.zip
+/rootsmagic.code-workspace
 __pycache__/
 .pytest_cache/
 .venv/

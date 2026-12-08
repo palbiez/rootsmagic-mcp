@@ -27,6 +27,40 @@ and optional Ollama integration.
 - Separate proposal storage with previews, validation, approval/rejection, audit logging, JSON export, and FamilySearch queues.
 - Guarded working-copy corrections for explicitly approved name, date, and place changes.
 
+## FamilySearch place IDs
+
+`scan` looks up named RootsMagic places with a missing `PlaceTable.fsID` in FamilySearch Places and
+writes a UTF-8 JSON Lines review plan. It queries ordinary places (`PlaceType = 0`) using the saved
+name and, when different, the normalized name. The plan selects a FamilySearch Place Description
+ID only when the returned full name matches and exactly one ID qualifies. It includes the
+candidates and their historical periods for manual review.
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m rootsmagic_mcp.fs_places scan "tree.rmtree" "places.jsonl" --limit 50
+python -m rootsmagic_mcp.fs_places apply "tree.rmtree" "places.jsonl"
+```
+
+Omit `--limit` to scan all eligible places. After an interruption or a limited run, continue
+in the existing plan with `python -m rootsmagic_mcp.fs_places scan "tree.rmtree" "places.jsonl" --resume`.
+The scan continues after the last complete PlaceID. A FamilySearch response of “Unable to find place”
+with HTTP 400 is recorded as `query_rejected` for review while the scan continues.
+For a separate batch, pass `--after-place-id` with the last PlaceID in the preceding plan.
+Pass multiple plan files to `apply` to combine batches.
+Set a row's `fs_id` to the chosen candidate's numeric ID to approve it or to `null` to skip it.
+Close the tree in RootsMagic before running `apply`. The command verifies the old values and
+creates a timestamped backup next to the database. It then writes the selected IDs to the
+specified `.rmtree` file in a transaction and runs SQLite `quick_check` before committing.
+You can reapply a plan after selecting more IDs. Previously applied selections with unchanged
+IDs are skipped.
+
+The script uses anonymous HTTPS lookup by default. To use OAuth, set `FAMILYSEARCH_ACCESS_TOKEN`
+or provide your FamilySearch application key in `FAMILYSEARCH_CLIENT_ID` for the
+`unauthenticated_session` grant. Set `FAMILYSEARCH_IP_ADDRESS` if needed for the token request.
+The [Places Search reference](https://developers.familysearch.org/main/reference/readplaces)
+and [authentication guide](https://developers.familysearch.org/main/docs/authentication) describe
+the API and grant.
+
 ## Documentation
 
 - [Ollama and MCP setup](docs/ollama-mcp-setup.md)
