@@ -6,6 +6,7 @@ credentials.txt
 *.rmtree-journal
 /places.jsonl
 /fs-places*.jsonl
+/fs-places*.sqlite*
 /gov-*.jsonl
 /gov-cache.sqlite*
 /gov-abgleich-*/

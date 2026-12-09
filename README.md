@@ -29,11 +29,22 @@ and optional Ollama integration.
 
 ## FamilySearch place IDs
 
-`scan` looks up named RootsMagic places with a missing `PlaceTable.fsID` in FamilySearch Places and
-writes a UTF-8 JSON Lines review plan. It queries ordinary places (`PlaceType = 0`) using the saved
-name and, when different, the normalized name. The plan selects a FamilySearch Place Description
-ID only when the returned full name matches and exactly one ID qualifies. It includes the
-candidates and their historical periods for manual review.
+`scan` looks up named RootsMagic places with a missing `PlaceTable.fsID` and writes a UTF-8
+JSON Lines review plan. It searches FamilySearch for the locality and known spelling variants from
+the database, then checks the regional components in order. For settlement matches, repeated
+locality names and intermediate districts such as Oberamt, Bezirksamt and Landkreis are optional
+when other regional context is available. For a locality without a saved hierarchy, the scan can
+use the normalized name's hierarchy for the same locality. Only the place identified by each
+search entry can become a candidate.
+
+The scan searches settlements in type group 8 first, excluding the district and parish types.
+If no candidate passes the name and hierarchy checks, it searches group 3 for explicitly religious
+labels, then groups 48 and 36 for municipal entities and administrative places. When FamilySearch
+links several descriptions to one underlying place, the latest documented period wins. An
+open-ended period takes precedence over a closed one. Distinct underlying places and tied or
+unknown periods remain ambiguous. A capped search can select a unique, open-ended settlement
+with regional context. Religious source labels and fallback types still require review.
+The plan lists candidates with their historical periods.
 
 ```powershell
 $env:PYTHONPATH = "src"
@@ -45,6 +56,14 @@ Omit `--limit` to scan all eligible places. After an interruption or a limited r
 in the existing plan with `python -m rootsmagic_mcp.fs_places scan "tree.rmtree" "places.jsonl" --resume`.
 The scan continues after the last complete PlaceID. A FamilySearch response of “Unable to find place”
 with HTTP 400 is recorded as `query_rejected` for review while the scan continues.
+Plans made with the earlier matcher need to be regenerated in a new file.
+Use `--place-id` to scan a single place. To select a specific already-reviewed description,
+add `--fs-id` with its FamilySearch Place Description ID. The scan verifies that the description
+exists and records the explicit selection as `manual` in the plan.
+Pass a plan of manual selections to `scan --confirmed-plan "confirmed.jsonl"` to carry them into
+a new scan. The scan verifies the saved RootsMagic names and old IDs before reusing a selection.
+The new plan records those selections so that `--resume` also works without the original confirmed plan.
+Apply the combined plan once it is ready.
 For a separate batch, pass `--after-place-id` with the last PlaceID in the preceding plan.
 Pass multiple plan files to `apply` to combine batches.
 Set a row's `fs_id` to the chosen candidate's numeric ID to approve it or to `null` to skip it.
@@ -63,6 +82,7 @@ the API and grant.
 
 ## Documentation
 
+- [SQLite catalog for FamilySearch place matching](docs/familysearch-place-catalog.md)
 - [Ollama and MCP setup](docs/ollama-mcp-setup.md)
 - [FamilySearch batch synchronization](docs/familysearch-batch-sync.md)
 - [Controlled writes and FamilySearch synchronization](docs/controlled-writes.md)
