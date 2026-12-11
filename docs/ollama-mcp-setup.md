@@ -1,7 +1,9 @@
-# Connect the RootsMagic MCP server to Ollama
+# Connect the RootsMagic MCP servers to Cherry Studio and Ollama
 
-This project uses Ollama as a local model endpoint. The MCP server does not embed a model and does not upload
-genealogical data to a hosted LLM service.
+Cherry Studio can use Ollama as its local model provider and start either MCP server over stdio.
+The `rootsmagic` server provides tree research and validation tools. The `rootsmagic-place-search`
+server runs FamilySearch follow-up queries and stores the results in a separate SQLite cache.
+The place-search server does not call Ollama.
 
 ## 1. Install and start Ollama
 
@@ -22,7 +24,7 @@ Use the local endpoint configured by your Ollama installation, for example `http
 another machine, set `OLLAMA_BASE_URL` to that machine's address only when the service is intentionally exposed and
 firewall access is restricted. Do not commit the address to this repository.
 
-## 2. Configure the MCP server
+## 2. Configure the RootsMagic database server
 
 Set the endpoint before starting the server:
 
@@ -70,8 +72,16 @@ the database path is local to the server process, while `OLLAMA_BASE_URL` must p
 
 ### Cherry Studio on Windows
 
-Cherry Studio can start the RootsMagic MCP server over `stdio` and use Ollama as its local model provider. In Cherry
-Studio, open the MCP server settings and add the following server configuration:
+Install the project's dependencies in the Python environment that Cherry Studio will launch.
+From the repository folder, use Python 3.13 or newer.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+In Cherry Studio, open **Einstellungen → MCP → Hinzufügen → Von JSON importieren** and add the
+RootsMagic database server if it is not already registered.
 
 ```json
 {
@@ -100,6 +110,10 @@ select the installed model, for example `qwen3:8b`. Restart or refresh the MCP c
 
 Successful verification in Cherry Studio consists of seeing the RootsMagic tools and calling `get_database_info`.
 Keep `ROOTSMAGIC_DATABASE_MODE` set to `read_only` while validating the connection.
+
+For the second server, import the [place-search configuration](familysearch-place-search-mcp.md#register-in-cherry-studio)
+as a separate entry. In the settings of each agent, select the appropriate MCP server under **Fähigkeiten → MCP-Server**.
+Verify `rootsmagic` with `get_database_info` and `rootsmagic-place-search` with `get_open_place_search_status`.
 
 ### Calling tools from the chat
 

@@ -1,10 +1,19 @@
 # rootsmagic-mcp
 
-Model Context Protocol server for RootsMagic 12 databases.
+Two Model Context Protocol (MCP) servers for RootsMagic 12 and FamilySearch place research.
 
 The project provides local-first genealogical research, evidence analysis, tree validation, duplicate detection,
 bounded local-LLM workflows, and controlled correction proposals. It uses Python 3.13, the MCP Python SDK, SQLite,
 and optional Ollama integration.
+
+| MCP server | Purpose | Data access |
+| --- | --- | --- |
+| `rootsmagic` | Genealogical research, tree validation, evidence review and controlled correction proposals | Opens the configured RootsMagic `.rmtree` file read-only by default |
+| `rootsmagic-place-search` | Follow-up searches for unresolved places in FamilySearch Places, with progress saved after each place | Reads a JSON Lines review plan and a reference catalog. Stores candidates and progress in the configured `fs-places.sqlite` |
+
+Both servers run locally over stdio. Follow the [Cherry Studio and Ollama setup](docs/ollama-mcp-setup.md)
+to register and test them. Use the [place-search guide](docs/familysearch-place-search-mcp.md) to prepare
+the input, configure the agent and run the searches.
 
 ## Safety and privacy
 
@@ -28,6 +37,10 @@ and optional Ollama integration.
 - Guarded working-copy corrections for explicitly approved name, date, and place changes.
 
 ## FamilySearch place IDs
+
+The steps below produce and apply a review plan with the CLI. To research entries that still have
+zero candidates after a scan, use the [place-search MCP](docs/familysearch-place-search-mcp.md).
+It records candidate evidence for review and leaves `PlaceTable.fsID` unchanged.
 
 `scan` looks up named RootsMagic places with a missing `PlaceTable.fsID` and writes a UTF-8
 JSON Lines review plan. It searches FamilySearch for the locality and known spelling variants from
@@ -82,6 +95,7 @@ the API and grant.
 
 ## Documentation
 
+- [FamilySearch place-search MCP and Cherry Studio prompts](docs/familysearch-place-search-mcp.md)
 - [SQLite catalog for FamilySearch place matching](docs/familysearch-place-catalog.md)
 - [Ollama and MCP setup](docs/ollama-mcp-setup.md)
 - [FamilySearch batch synchronization](docs/familysearch-batch-sync.md)
